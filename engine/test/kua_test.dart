@@ -125,4 +125,23 @@ void main() {
       expect(r.lucky.map((d) => d.direction).toSet(), r.eastGroup ? east : west);
     }
   });
+
+  test('example couple: Alex Tan and Sam Lee', () {
+    final alex = computeKua(DateTime(1990, 1, 1, 12), Gender.male);
+    expect(alex.kua, 1);
+    expect(alex.eastGroup, isTrue);
+    expect(alex.lucky.map((d) => d.direction),
+        [Direction.se, Direction.e, Direction.s, Direction.n]);
+    final sam = computeKua(DateTime(1992, 1, 1, 12), Gender.female);
+    expect(sam.kua, 6);
+    expect(sam.eastGroup, isFalse);
+    expect(sam.lucky.map((d) => d.direction),
+        [Direction.w, Direction.ne, Direction.sw, Direction.nw]);
+    // Birth time unknown: any hour that day gives the same answer.
+    for (final h in [0, 23]) {
+      expect(computeKua(DateTime(1990, 1, 1, h), Gender.male).kua, 1);
+      expect(computeKua(DateTime(1992, 1, 1, h), Gender.female).kua, 6);
+    }
+    expect(sharedGoodDirections([alex, sam]), isEmpty);
+  });
 }
