@@ -33,6 +33,7 @@ This document is the developer-ready specification for GitHub user **bhemfine** 
 20. [Risks and open decisions](#20-risks-and-open-decisions)
 21. [MVP (Phase 1) build checklist](#21-mvp-phase-1-build-checklist)
 22. [Commercial launch readiness](#22-commercial-launch-readiness)
+24. [Local AI assistant (on-device, with local memory)](#24-local-ai-assistant-ask-inkstone-on-device-with-memory-on-the-phone)
 
 ---
 
@@ -1840,3 +1841,178 @@ Do not spend the Claude budget on a live tarot LLM. If tarot is enriched with AI
 - **Swiss Ephemeris:** not included and not planned. AGPL would cover the whole closed-source app (a free natal chart plus paid premium still would not avoid that). The paid Professional Licence is CHF 700 / six years ([price list](https://www.astro.com/swisseph/swephprice_e.htm)). The agreed later path is NASA/JPL DE421 or DE440 (public domain) tables built with Skyfield (MIT). See Module 8.
 
 The Phase 1 checklist in section 21 remains the original MVP scope. Where this section and that checklist disagree about what is already in the app, this section is the source of truth as of 27 Nov 2026.
+
+---
+
+## 24. Local AI assistant ("Ask Inkstone"), on-device with memory on the phone
+
+*Researched 29 Nov 2026. Plan only, nothing built. Section 23 is reserved for the onboarding and flow redesign (UX) plan, written separately.*
+
+**What the user asked for:** "a version where I can use the local AI to help me with everything, answer my question with memory stored locally somewhere." Standing constraints still apply: Android only, no Supabase, no personal data on any server, and nothing is built until the user says yes.
+
+### 24.1 Recommendation in one paragraph
+
+Build the assistant to run **fully on the phone** with **Gemma 4 E2B** (Google, Apache 2.0, 2.58 GB file, through the LiteRT-LM engine and a Flutter wrapper). The app stays small. The model is an optional download the user starts from the Assistant screen, on Wi-Fi, once. The assistant never calculates anything itself. It calls the app's existing Dart engines (BaZi, Kua, Flying Stars, almanac, Your Year, house check, tarot) and writes plain-language answers from their results, with "based on" chips showing which facts it used. Memory is an encrypted SQLite database on the phone with full-text search (FTS5), a visible and editable "What I remember" list, and a one-tap "Forget everything". Cloud AI is **off by default and not part of the first release**. Gemini Nano (AICore), a bring-your-own-key online mode and the user's home PC are later, optional back-ends behind the same interface. The user's phone (Oppo Find X10 Pro Max, 12 or 16 GB RAM) is well above the minimum, so it can also use the larger **Gemma 4 E4B** (3.65 GB) as a "Better answers" switch.
+
+### 24.2 API keys on the build box, and "Acer"
+
+Checked on 29 Nov 2026 (names only, values never printed).
+
+| Item | Result |
+| --- | --- |
+| Provider keys in the environment | None are set in the box shell: ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, GOOGLE_API_KEY, OPENROUTER_API_KEY and HF_TOKEN are all unset |
+| `~/.bashrc` and `/workspace/**/.env` | No real `.env` files. Only `.env.example` templates from other projects (storybot, ai-pose-gallery, nvzhuang), listing the names OPENROUTER_API_KEY, ATLASCLOUD_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY, ARK_API_KEY, DASHSCOPE_API_KEY, TRYON_API_KEYS and ALGOLIA_API_KEY. These are empty templates, not keys |
+| Claude | `tools/opus_content.py` reads `ANTHROPIC_API_KEY` from the environment at run time and calls `api.anthropic.com`. The key is not stored on the box; it was supplied per run. The USD 80 cap and USD 7.85 spent refer to this build-time use |
+| "Acer" | **Nothing.** No file, variable or config mentions Acer as a word. The only Acer hit anywhere is Google's device list, where the "Acer Googlebook 14" appears as a Gemini Nano device |
+
+So there is no "Acer API" on the box. It is not needed for this plan: the recommended design has no runtime API at all. If the user meant a provider, say which one (Claude, Gemini, OpenAI or something else) and where a key is stored. The Claude key stays a build-time tool and must never be shipped inside the app.
+
+### 24.3 On-device model options (late 2026)
+
+| Option | Fit | Notes |
+| --- | --- | --- |
+| **Gemma 4 E2B / E4B on LiteRT-LM** (Google AI Edge). Flutter through the community package `flutter_edge_ai` (previously `flutter_gemma`, final old-name release 1.11.4) | **Recommended** | Released 2 Apr 2026 under **Apache 2.0**. Native function calling, optional thinking mode, constrained JSON output, image and audio input. E2B file 2.58 GB, needs about 4 GB+ RAM. E4B file 3.65 GB, about 6 GB+ RAM. Google's own figures on a Galaxy S26 Ultra: E2B about 52 tokens a second on GPU, first token 0.3 s, about 0.7 GB peak memory; E4B about 22 tokens a second on GPU. Runs on CPU, GPU and NPU. Same behaviour on every phone, because the model ships with the app |
+| **Gemini Nano via AICore** (ML Kit GenAI Prompt API) | Later, optional | No model to ship or download, the system shares one copy. The Find X10 and Find X10 Pro Max are on Google's supported list (Gemini Nano 4). But the Prompt API is **beta, with no SLA or deprecation policy**; there is no Flutter plugin, so it needs our own Kotlin bridge; output differs by Nano version; unsupported on unlocked bootloaders; and it works only on listed phones. Use it as a "no download" fast path on supported phones, never the only path |
+| llama.cpp wrappers (`fllama`, `llama_cpp_dart`, `llama_flutter_android`) | Fallback | Widest model choice (any GGUF). Flutter wrappers are young. CPU-oriented or experimental GPU paths; one published Pixel 9 Pro comparison measured about 15.5 tokens a second on LiteRT-LM against 1.8 on llama.cpp Vulkan. Check each model's licence: the Qwen2.5-3B file already on the box is probably under Qwen's research-only terms (to be verified), so it must not ship |
+| MLC LLM | Skip | Strong GPU kernels but uneven Android OpenCL support and a heavier build chain; no Flutter package worth depending on |
+| EmbeddingGemma 300M (about 180 MB) | Optional, later | Only for semantic memory search. It sits under the older **Gemma Terms of Use** (not Apache) with a prohibited-use policy that must be passed on. See 24.6 for why it is not needed at first |
+
+**Size and Play limits.** The model must not go in the APK or base bundle. Google Play for On-device AI (beta) can host it free as an AI pack, with install-time, fast-follow or on-demand delivery. One AI pack is capped at **1.5 GB compressed** and the whole app version at 4 GB, so a 2.58 GB int4 model needs two packs, which is awkward because int4 weights barely compress. Recommended instead: **download on first use** from a static file we host (for example a Cloudflare R2 or GitHub Releases file with a published SHA-256), Wi-Fi by default, resumable, with a free-space check. A static model file contains no personal data. Keep Play AI packs as the fallback if Play review objects. The extra native code from the engine adds to the APK; the size is not measured yet, so Phase 0 records it.
+
+**Phone compatibility.**
+
+- Oppo Find X10 Pro Max (CPH2913, launched 22 Oct 2026): MediaTek Dimensity 9600 Pro, 12 or 16 GB LPDDR5X, UFS 4.1, 512 GB, ColorOS 17. Comfortable for E4B. Google's published speeds are for Snapdragon phones, so the real speed on this MediaTek chip (GPU or NPU) **must be measured in Phase 0**.
+- Minimum for the E2B assistant: 6 GB RAM (the engine's own floor is 4 GB, but the app, map and WebView also need memory), 64-bit ARM, about 4 GB free storage, Android 8+ (the app's minSdk 26 already covers this).
+- Phones below the bar: hide the model download, keep the offline rule-based answers (tarot, Your Year, house check), and say why.
+
+### 24.4 Cloud mode versus fully local
+
+| | Fully local (recommended) | Online, user's own key | Online, our proxy | User's PC on the LAN |
+| --- | --- | --- | --- | --- |
+| Where the prompt goes | Stays on the phone | To the provider the user chose | Our stateless proxy, then a provider | The user's PC at home |
+| Answer quality | Good for grounded, short answers; weaker at long reasoning | Best | Best | Very good (RTX 5070 Ti 16 GB can run a quantised ~24B model; the local Cydonia writer is a roleplay-style model, so it suits tone, not tool-calling) |
+| Cost to us | None | None | Per message, we carry it | None |
+| Works offline | Yes | No | No | Only at home or over a VPN |
+| Privacy | Strongest, matches the "no personal data kept" rule | Provider terms apply; we never see it | Provider sees it; our proxy must not log | Private if the LAN is trusted |
+| Ship in v1 | **Yes** | Phase 4, off by default | No (revisit only if users demand it) | Personal "advanced" setting only, not marketed |
+
+Rules for any online mode: off by default; a clear per-message preview of exactly what would leave the phone; names and exact birth dates replaced by chart facts ("Water Day Master, Kua 3") wherever possible; keys held in the Android Keystore; a banner that says the answer was not generated on the phone. The existing proxy (section 17) stays stateless with no logging. The LAN option needs HTTPS or a VPN such as Tailscale, because Android blocks plain HTTP by default, and is aimed at the owner's own use, since a Cydonia fine-tune's licence has to be checked before any commercial use.
+
+### 24.5 Architecture
+
+```
+Assistant screen (chat UI, streaming, stop, "based on" chips, Report)
+        |
+Orchestrator (Dart)
+   1. Safety pre-check (self-harm, medical, legal, money-guarantee keywords -> fixed local reply)
+   2. Intent + people/home resolver (reuse the tarot classifier idea; "my wife" -> Chou Jiahui, "the flat" -> current home)
+   3. Fact pack: deterministic tool calls run FIRST for that intent, plus top memory hits
+   4. Model call (Gemma 4, native function calling allowed for follow-up lookups, constrained JSON for tool args)
+   5. Output check: numbers, stars, directions, dates in the answer must appear in the fact pack, else re-ask once or strip
+   6. Save turn, propose memories
+        |
+Tool layer (read-only unless marked)        Memory store (encrypted SQLite + FTS5)
+Model runtime interface: LiteRT-LM (default) | Gemini Nano | LAN | online (later)
+```
+
+**Why facts first, then model.** Small models call tools unreliably and invent numbers. Running the right engine functions before the model writes means the model only phrases, and the output check blocks invented chart facts. Native function calling is still allowed for follow-ups such as "and for July?".
+
+**Tools (all call existing Dart code in `engine/` and `flutter_app/lib/data/`).**
+
+| Tool | Backed by | Returns |
+| --- | --- | --- |
+| `get_person` | profile, household | Name, zodiac animal, Kua, Day Master, pillars, lucky colours and numbers |
+| `get_bazi` | `bazi.dart` | Four Pillars, element balance |
+| `get_year_outlook(person, year)` | `your_year.dart`, `zodiac_year.dart` | Year card plus lucky months for that year |
+| `get_almanac(date)` / `find_good_days(purpose, range)` | `almanac.dart`, `solar_terms.dart` | Day score, clashes, suitable and avoid |
+| `get_compatibility(a, b)` | compatibility engine | Scores and notes |
+| `list_homes`, `get_house_check(home_id)` | saved homes, `home_checklist.dart`, `home_facing.dart` | Facing, period, findings, saved answers |
+| `get_flying_stars(home_id, year or month)` | `flying_stars.dart`, `plan_grid.dart` | Nine-palace chart and notes per sector |
+| `get_floor_element(home_id)` | `floor_element.dart` | Element by grid cell |
+| `draw_tarot(question, spread)` | tarot dealer and composer | Cards drawn by the app's own secure random, never by the model, plus the passages |
+| `get_readings_history` | readings store | Past tarot draws and results |
+| `memory_search(query)` | memory store | Matching remembered facts and past notes |
+| `propose_memory(text)` | memory store | Draft shown to the user; saved only after Keep |
+| `open_screen(route)`, `set_home_facing(home_id, degrees)` | router, house store | **Actions.** Always show a confirm card; never silent. This is also how the assistant removes forms ("my door faces south-east" fills the facing field) and ties into the section 23 flow |
+
+**Disclaimers and tone.** The system prompt requires: guidance and entertainment only; no guarantees; no medical, legal, investment or gambling advice; say when a fact is missing and ask for it; never reveal or repeat raw birth data unless asked; answer in English; keep it short with a clear "what to do" step. A permanent line under the input says "Guidance for reflection, not advice. Answers are written by an AI on your phone." High-risk topics (self-harm, abuse, medical emergency, debt crisis) bypass the model and show a fixed message with a prompt to seek real help.
+
+### 24.6 Memory store design
+
+Local only. Replaces the current `shared_preferences` storage as part of the encrypted-database work already planned in section 18 step 4 and section 15. The `chats` and `chat_messages` tables in section 15 are used as written (SQLite types), plus the tables below.
+
+| Table | Purpose | Key columns |
+| --- | --- | --- |
+| `memories` | Durable facts the assistant may use ("Jiahui is sensitive to loud colours", "We are viewing three flats in Tampines") | id, person_id, text, kind (preference / goal / event / constraint), source (user typed / assistant proposed / from app data), pinned, created_at, last_used_at, expires_at |
+| `summaries` | Rolling summary of older turns so the context stays small | chat_id, up_to_message_id, text |
+| `assistant_runs` | Local debug and eval log: intent, tools called, fact pack hash, latency, tokens. No raw personal text when exported | id, chat_id, intent, tools, ms, model_id |
+| `reports` | User flags on an answer (see 24.8) | message_id, reason, created_at |
+| `fts_index` (FTS5 virtual table) | Full-text search across memories, chat messages, reading notes, home notes | text, ref_table, ref_id |
+
+**How retrieval works.** The personal data set is small (tens of facts, a few hundred messages), so the first version needs **no embeddings**. A query is answered by (1) structured lookups through the tools above, (2) FTS5 keyword search for memories and past chats, and (3) the pinned memories. If testing shows missed matches, add EmbeddingGemma (about 180 MB, extra download, Gemma Terms) with a `vector` blob column and brute-force cosine search; that is fast enough at this size and needs no vector extension.
+
+**Context budget** (target 4,096 tokens; the model supports far more but speed and heat drop with long prompts): system 600, fact pack 1,000, memories 400, conversation summary 400, last four turns 1,000, answer up to 700.
+
+**Writing memory.** After each answer the model proposes zero to three candidate memories. They appear as "Remember this?" chips with Keep and Dismiss. Nothing is saved silently. Memories about health, money or other people carry a sensitivity flag and are never put into an online prompt.
+
+**User control.** A "What I remember" screen lists every memory with edit, pin and delete; "Forget everything the assistant knows" clears memories, summaries, chats and the FTS index; deleting a person or home also deletes memories tied to them; "Delete all data on this device" (section 17) wipes it all. The database is encrypted (SQLCipher, key in the Android Keystore through flutter_secure_storage), excluded from Android Auto Backup, and included only in the user-initiated encrypted export.
+
+### 24.7 Quality plan (the "no easy bugs" rule)
+
+- Golden question set of about 60 to 80 questions across BaZi, year outlook, almanac, house, tarot, memory ("what did I tell you about Jiahui?") and refusals. Questions and expected facts written with Claude at build time (one-off cost, a few USD), reviewed by the user.
+- Automated tests that run each question through the orchestrator with the real engines and a fake model (checks the fact pack, tool choice and output check), plus a smaller on-device run on the Find X10 Pro Max for the real model.
+- Output check is unit-tested: any chart number or date not in the fact pack is caught.
+- The assistant screen joins the existing screen-walk tests. A failed or interrupted download, out-of-memory, app killed mid-answer and model deleted by the user each get a test and a visible, recoverable state (lesson from the stuck tarot shuffle).
+- Opus review of the orchestrator and prompts before any build, as with the earlier screen review.
+
+### 24.8 Google Play rules for an AI chatbot
+
+- **AI-Generated Content policy:** apps with generative AI chat must stop restricted content (sexual, hateful, violent, deceptive) and provide an **in-app way to report or flag** offensive AI output without leaving the app, and use reports to improve filtering. On-device, a report is stored locally; to meet "use reports to improve" we add an optional, user-tapped "Send this answer to the developer" that sends only that one answer (no profile, no memories) to the stateless proxy after showing exactly what is sent. Confirm this reading against the live policy page before submission.
+- **Data safety form:** nothing collected for the on-device assistant. The model download is a static file with no identifiers. If the optional report or any online mode ships, declare it.
+- **Privacy policy** updated for the assistant, the model download, local memory and the delete controls.
+- **Disclosure:** label AI-written answers as such; keep the entertainment and guidance disclaimer (section 17) on the assistant screen and in the listing. No claims of predicting outcomes, no medical, financial or gambling guarantees.
+- **Licence notices:** include the Apache 2.0 text and notices for Gemma 4, the Flutter wrapper and LiteRT-LM on an "Open-source licences" screen.
+- **Safety layer:** model's own safety tuning plus our keyword pre-check, output filter and fixed crisis reply.
+- Models delivered through Play AI packs may only be used by our app (Play condition); the first-use download has no such condition.
+
+### 24.9 Cost
+
+| Item | Cost |
+| --- | --- |
+| Running the assistant for users (local) | USD 0 per message |
+| Model hosting (static file, R2 or GitHub) | About zero to a few USD a month; R2 has no egress fee, and each user downloads once |
+| Build-time Claude (golden questions, prompt review, Opus code review) | Estimate USD 4 to 8, against about USD 72 of the USD 80 cap remaining |
+| Online back-end (only if added) | Per-message provider cost; the user's own key moves the cost to the user |
+| Play fee | USD 25 one-off, unchanged |
+| Possible paid licences | None for Gemma 4 (Apache 2.0). EmbeddingGemma is free but carries Gemma Terms |
+
+Commercially, an on-device assistant has no per-use cost, so it can sit in the premium tier without a usage cap.
+
+### 24.10 Phases and effort
+
+Effort is focused development time for one developer working with the AI tools, not calendar time.
+
+| Phase | Scope | Effort | Done when |
+| --- | --- | --- | --- |
+| **0. Spike (decide before committing)** | Run Gemma 4 E2B and E4B on the Find X10 Pro Max through the Flutter wrapper in a throwaway test app or Google's AI Edge Gallery. Measure first-token time, tokens a second, heat, RAM, and one tool call. Record the APK size increase | 1 to 2 days | A go or no-go with real numbers from the user's phone |
+| **1. Storage foundation** | Encrypted SQLite (drift plus SQLCipher), migrate `shared_preferences` data, move saved homes, drafts and readings in, add `memories`, `summaries`, FTS5, backup exclusion, "delete all" | 4 to 5 days | Existing features behave the same, data survives restarts, migration tested |
+| **2. Assistant core** | Model manager (download, resume, checksum, space and RAM check, delete), assistant screen, streaming, orchestrator, safety pre-check, tool layer for read-only tools, output check, disclaimers, Report button | 8 to 10 days | The golden set passes against the fake model; answers are grounded on the phone |
+| **3. Memory** | Propose and keep memories, "What I remember" screen, summaries, forget controls, person and home resolver | 4 to 5 days | The assistant recalls and forgets correctly across app restarts |
+| **4. Actions and flow** | Confirmable actions (set facing, open screen, create home), hooks into the section 23 onboarding so the assistant can fill forms for the user | 3 to 4 days | "My door faces south-east" updates the home after a confirm |
+| **5. Hardening and Play** | Opus review, failure-state tests, licences screen, privacy policy, data-safety answers, release signing | 3 to 4 days | Ready for the closed test (section 21) |
+| **6. Optional back-ends** (separate approval each) | Gemini Nano bridge; user's own cloud key; LAN PC; EmbeddingGemma; local floor-plan photo reading with Gemma's image input | 2 to 4 days each | Chosen per item |
+
+Total for phases 0 to 5: about **4 to 5 weeks**. Phase 0 comes first and can be run in a day or two because it needs no app changes.
+
+### 24.11 Decisions for the user
+
+1. Approve the recommended path: fully local Gemma 4 with facts-first answers, memory on the phone, no cloud in the first release.
+2. Default model for the user's phone: **E2B** (faster, smaller) or **E4B** (better answers, 3.65 GB). Suggestion: ship E2B as the default and E4B as a switch.
+3. Approve a Phase 0 speed test on the Find X10 Pro Max before the real work starts.
+4. Which provider did "Acer API" mean? The plan does not need it. If a key exists, tell me the provider; it would only ever be used for build-time tooling or the optional Phase 6 online mode.
+5. Keep the LAN-PC (Cydonia) option as a private developer setting, or leave it out.
+6. Should the assistant be free or part of the premium tier? (Cost to run is zero.)
+
+### 24.12 Sources checked
+
+Google AI Edge LiteRT-LM Gemma 4 page (sizes, speeds); Google Developers Blog, 19 May 2026; Gemma 4 launch posts, 2 Apr 2026 (Apache 2.0); ML Kit GenAI Prompt API device list and docs (updated 27 Oct 2026); Play for On-device AI (updated 16 Nov 2026); flutter_gemma and flutter_edge_ai on pub.dev; EmbeddingGemma model card; Play Console AI-Generated Content policy; OPPO Find X10 Pro Max specifications page.
