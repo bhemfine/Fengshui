@@ -33,6 +33,7 @@ This document is the developer-ready specification for GitHub user **bhemfine** 
 20. [Risks and open decisions](#20-risks-and-open-decisions)
 21. [MVP (Phase 1) build checklist](#21-mvp-phase-1-build-checklist)
 22. [Commercial launch readiness](#22-commercial-launch-readiness)
+23. [Home and onboarding UX redesign (29 Nov 2026)](#23-home-and-onboarding-ux-redesign-29-nov-2026)
 24. [Local AI assistant (on-device, with local memory)](#24-local-ai-assistant-ask-inkstone-on-device-with-memory-on-the-phone)
 
 ---
@@ -2016,3 +2017,144 @@ Total for phases 0 to 5: about **4 to 5 weeks**. Phase 0 comes first and can be 
 ### 24.12 Sources checked
 
 Google AI Edge LiteRT-LM Gemma 4 page (sizes, speeds); Google Developers Blog, 19 May 2026; Gemma 4 launch posts, 2 Apr 2026 (Apache 2.0); ML Kit GenAI Prompt API device list and docs (updated 27 Oct 2026); Play for On-device AI (updated 16 Nov 2026); flutter_gemma and flutter_edge_ai on pub.dev; EmbeddingGemma model card; Play Console AI-Generated Content policy; OPPO Find X10 Pro Max specifications page.
+
+## 23. Home and onboarding UX redesign (29 Nov 2026)
+
+This section is a **design proposal only**. No app behaviour has been changed for it, and no APK should be built until you explicitly say yes. It answers the v8 feedback that onboarding, pasting a listing, choosing a direction and uploading a floor plan feel messy, scattered, and full of fields.
+
+The goal is a single guided **Read my home** path, short onboarding, one home hub, and silent auto-save. The engine (period, Kua, Flying Stars, 3×3 grid) stays as it is; this is about how people reach a first useful reading.
+
+### What is wrong today
+
+The Home tab does not open on “your home”. It opens on **Add your floor plan**, which is already a toolbox: paste a listing, Quick check, Checklist, Saved homes, gallery/camera, an example home, a degree stepper for facing, a rotation slider, and Read my home. From there the same job is split across more screens.
+
+A typical “I have a listing, I want a reading” path visits **ten to twelve screens**: Welcome, Birth, Today, the Home tab, listing import, sometimes the map, Quick check, the direction calculator, the Quick check result, the floor-plan screen again, the floor reading, and often House check. Address, year, type, facing and the plan are asked more than once. There are **three different result screens** (Quick check result, floor reading, House check). Drafts only save when the user names them. After first-run setup, Today does not offer a clear “read my home” card — the only door is the Home tab, and that door is the floor-plan form.
+
+Several fields do not earn their place on the first path. **Place of birth** is collected on the birth screen and never saved or used. **“I have an account — sign in”** on Welcome marks onboarding complete and skips the birth form; the app has no accounts. Facing method (main door / balcony / block / not sure) is a specialist choice shown before the user has even taken a bearing. Address, postal code, floor and unit are optional for the chart, but they appear as a block of boxes on both the listing review and Quick check.
+
+### Audit of the current flow (v8, `d37848c`)
+
+Entry points that can start or restart a house reading: Home tab (floor upload), “Paste a listing link” on that tab **and** on Quick check, Quick check itself, the checklist, Saved homes, House check (which links back to Quick check and the checklist), the direction calculator, and the map. That is eight doors for one job.
+
+| Screen | What the user is asked | Required to go on? |
+| --- | --- | --- |
+| Welcome | No fields. Begin, or “I have an account — sign in” (no accounts). | Begin to continue honestly. |
+| Birth details | Name, gender, date of birth, time, “I don’t know my birth time”, **place of birth (unused)**. | Practically date + gender for Kua. Name can default. Time is optional. Place does nothing. |
+| Home tab / Add your floor plan | Paste link, Quick check, Checklist, Saved homes, gallery or camera, example home, front-door degrees, plan rotation, Read my home. | A facing is already stored (often the example 142°). A photo is optional, but the screen is built as if the plan were the main task. |
+| Import a listing | Paste/read a PropertyGuru, 99.co or HDB link, then review type, block, street, project, postal, unit, floor, TOP year, map pin, facing hint, floor-plan confirm; Open on the map; **Use in quick check**. | A valid link to start. The review has about **ten fields**, most already filled. The facing is still not finished here. The next screen is Quick check, not a result. |
+| Quick check | Type, completion year, Li Chun only in a period-change year; optional address, postal, floor, unit; **facing method**; for each method, “do you know?” then eight directions or degrees, **or** the calculator / map; who it is for (Alex and Sam on by default); Save draft (asks for a name); See the result. | Type, year, a facing for each chosen method, and at least one person. Address block optional. |
+| Direction calculator | Compass (start, hold flat, three readings, interference warning, retry), or map bearing, or typed degrees. | One confirmed bearing. No first-class “wave a figure-8” calibration step. |
+| Map bearing | Search, drop a pin, tap the way the opening looks out, Use this bearing. | A bearing, if the user came here for one. |
+| Quick check result | Reading: period, Kua, facing verdict. Save result. | — |
+| Floor reading | 3×3 grid, placement tips, year directions. House check, Change plan, Save result. | — |
+| House check | Address and front door again, couple fit, Save result, links back to Quick check and the checklist. | — |
+| Saved homes | Open, continue draft, rename, delete. | — |
+| Home checklist | Property type, schools, a long list of yes/no items. | A separate, optional deepen — fine, but it is offered at the start of the Home tab. |
+
+**Required for a useful first reading** (Kua + period + Flying Stars): date of birth and gender, a facing, a completion year, and a property type. A floor plan, address, unit, floor number, birth time, a second person, facing method, and the checklist are optional or can wait.
+
+**Optional but shown early:** place of birth, the full address block, facing method, the checklist, shop/remedies, the example home.
+
+### Before: steps and counts
+
+Path measured: a new user pastes a 99.co (or PropertyGuru / HDB) link, sets the facing with the compass, uploads a floor plan, and wants one full reading. People stay at the Alex / Sam default. The listing fills type, year and address.
+
+| | Today (v8) |
+| --- | --- |
+| Screens visited | **10–12** (Welcome, Birth, Today, Home tab, listing import, optional map, Quick check, compass, Quick check result, Home tab again, floor reading, optional House check) |
+| Distinct forms / tools | 8 (birth, listing, Quick check, compass, map, floor upload, two or three results, checklist as a ninth) |
+| Field appearances | **about 25–30** (many are the same fact asked twice) |
+| Unique facts the user may type or pick | **about 15** |
+| Facts that are actually required | **5–6** (name can default; date, gender, type, year, facing) |
+| Taps, typical | **about 25** (range roughly 22–35) |
+| Drafts | Only if the user taps Save draft and types a name |
+
+### Research (short)
+
+- **Onboarding should collect only what the first useful task needs**, and defer the rest. Android’s onboarding guidance: separate what must happen before the app is usable from what can be asked in context, show progress, and let people skip and resume ([Android Developers, Authentication & onboarding](https://developer.android.com/design/ui/mobile/guides/patterns/onboarding)). Value first, few or no extra questions, progressive disclosure ([Design Studio, mobile onboarding practices, 2026](https://www.designstudiouiux.com/blog/mobile-app-onboarding-best-practices/); [Solar Digital](https://solar-digital.com/blog/mobile-app-onboarding-best-practices-that-improve-retention)). A field study that moved non-essential profile fields to “later” cut onboarding time from about 12 minutes to about 3 ([Yang, progressive profile completion](https://www.yangxing.space/case-studies/ux-research-onboarding-friction)).
+- **Forms: eliminate, then autofill, then simplify.** Nielsen Norman Group’s EAS framework: drop non-essential questions, fill what you can infer, and only then simplify what remains ([NN/g, EAS](https://www.nngroup.com/articles/eas-framework-simplify-forms/)). Address and payment form guidance: ask only for data you need, prefer one flexible address field, make line 2 optional ([web.dev](https://web.dev/articles/payment-and-address-form-best-practices)). Listing tools that work well paste or type an address once, autofill the rest, show what was filled, and let the user correct it ([Perchwell Add/Edit](https://www.perchwell.com/product/add-edit); landlord listing UX with autocomplete + map confirm + back on every step, [Hanniya Usmani](https://hanniya.com/post-a-listing.html)).
+- **Compass: coach calibration, show confidence, always offer a fallback.** Qibla and Maps apps ask the user to move away from metal, wave a **figure-8**, then hold the phone flat; they treat a jumping needle as “not ready”, not as a precise heading ([Al Qibla Finder calibration guide](https://alqiblafinder.com/calibration-guide/); [Google Maps Help, figure-8 until the blue-dot beam narrows](https://support.google.com/maps/answer/2839911?hl=en); [Mecca Compass](https://mekkacompass.com/en-US/blog/calibrate-your-compass/)). AR or a sharp needle must not look authoritative when the sensor is noisy ([VP0, Qibla compass AR](https://vp0.com/blogs/qibla-compass-ar-ui-react-native)). Map bearing and an eight-direction picker should sit beside the compass, not in a different “app”.
+- **Floor plans: upload → crop to the plan only → rotate/straighten → confirm.** Document-scanner and plan tools crop out titles and screenshot chrome, use large crop handles, and let the user skip crop if the photo is already clean ([DPop, scanner UI checklist](https://dpopstudio.co/blog/document-scanner-app-ui-checklist-capture-crop-export-scanee); [robot plan upload](https://www.robotplan.com.au/support/upload-a-floor-plan-and-floors); [RoomSketch](https://roomsketch3d.com/help/getting-started/import-floor-plan-ai)). For Inkstone, “door at the bottom of the 3×3 grid” is the alignment step; a full scale-calibration (two points and a length) is more than v1 needs.
+
+### Proposed flow
+
+**Onboarding (first run only).** A short welcome, then **name, date of birth, and gender**. Birth time is optional and can be added later in Me (“hour pillar left out until you add it”). No place of birth. No fake sign-in. Then Today, with a clear **Read my home** card as well as the Home tab.
+
+**One wizard: Read my home** (progress: step of 3). A draft is written silently after each step, named from the address or “Untitled home”, with no dialog until the user wants to rename it.
+
+1. **Where is the home?** Paste a PropertyGuru / 99.co / HDB link, *or* pick on the map, *or* skip. If a link is read, show a short confirm (“HDB · 2012 · 303B Anchorvale”) with Edit, not the ten-box review as the default. Type and year are confirmed here if the listing did not fill them. Address stays optional.
+2. **Which way does it face?** Start on the compass, on this step — not a separate calculator. Show a calibration hint (figure-8, hold flat, step away from metal and magnetic cases). Take readings (one is enough if the needle is steady; three if the user wants a mean, as today). Offer **eight directions** and **map bearing** (when we have a pin) as equals, not after a “do you know?” and “facing method” gate. Advanced: “Show main door and balcony” tucked away for HDB, defaulting to main door.
+3. **Floor plan (optional, skippable).** Gallery or camera, then crop and rotate so the door sits at the bottom; the 3×3 grid is applied automatically. The reading works without a photo.
+
+**One result, then one hub.** Period, facing, Kua fit for the household, Flying Stars and, if a plan was added, the grid — on a single reading. It is already saved. “Add a person”, the checklist, and remedies are links from the result, not from the start. The Home tab becomes a **home hub**: the current home, the latest reading, Saved homes, and a Read my home button. It is no longer the floor-plan form.
+
+```
+Today (after setup)              Read my home  ·  1 of 3
+┌─────────────────────┐          ┌─────────────────────┐
+│  Today  ·  Alex │          │  Where is the home? │
+│  [Read my home]     │          │  [paste listing   ] │
+│  Almanac  ·  Year   │   →      │  [ Read the link  ] │
+└─────────────────────┘          │  HDB · 2012 · 303B  │
+                                 │  [Looks right][Edit]│
+                                 └──────────┬──────────┘
+                                            ▼
+2 of 3  Which way does it face?   3 of 3  Add a floor plan?
+┌─────────────────────┐          ┌─────────────────────┐
+│  Wave a figure-8,   │          │  Optional. Skip OK. │
+│  hold the phone     │   →      │  [crop] [door ↓]    │
+│  flat, look out.    │          │  3×3 grid preview   │
+│     [ compass ]     │          │  [Skip]  [Use plan] │
+│  Use 142° SE        │          └──────────┬──────────┘
+│  or N NE E SE S …   │                     ▼
+└─────────────────────┘          ┌─────────────────────┐
+                                 │  Your home reading  │
+                                 │  Period 8 · SE door │
+                                 │  Saved as “303B”    │
+                                 └─────────────────────┘
+```
+
+A full-colour wireframe (today vs proposed) is at `docs/ux/read-my-home-wireframes.png` in the repo, mirrored at `/workspace/fengshui-docs/ux/read-my-home-wireframes.png`.
+
+### What is merged, moved, or dropped
+
+| Today | After |
+| --- | --- |
+| Welcome “sign in”, place of birth | Removed from first run. |
+| Home tab = floor-plan toolbox | Home tab = hub. Floor plan is step 3 of the wizard. |
+| Listing import → Quick check (same fields again) | Listing import **is** step 1, with a short confirm. |
+| Quick check as a separate long form | Folded into the wizard. |
+| Direction calculator and map as separate apps | Facing tools live in step 2, with a calibration hint. |
+| Quick check result, floor reading, House check | One reading. Couple fit is part of that reading. |
+| Facing method, “do you know?”, address block up front | Method is advanced/optional; address only if needed; “do you know?” goes away. |
+| Save draft / Save result name dialogs mid-flow | Silent auto-save; rename from the hub. |
+| Checklist, shop, example home on the Home tab | Linked from the result or hub, not the first step. |
+
+Existing drafts and results in Saved homes should still open. Old Quick check and floor-plan routes can remain as deep links for one release if that is safer, but they should not be the visible path.
+
+### After: steps and counts
+
+Same path: new user, paste a listing, compass, optional plan, one reading.
+
+| | Today (v8) | Proposed |
+| --- | --- | --- |
+| Screens visited | 10–12 | **6–7** (short welcome, birth, Today, wizard steps 1–3, one result) |
+| Distinct forms / tools | 8 | **3** (birth, the wizard, the result/hub) |
+| Field appearances | ~25–30 | **about 8–10** (3 on the birth screen, a short listing confirm, a facing action, optional crop) |
+| Unique facts to type or pick | ~15 | **4–6** if the link fills type and year; 6–7 if the user types type and year |
+| Required facts | 5–6 | **4** when the listing fills type and year (date, gender, facing, plus name or a default); type and year if not |
+| Taps, typical | ~25 | **about 15–18** |
+| Drafts | Named, manual | Silent after each step |
+
+If the user skips the link and the plan, the path is: 3 birth fields, type, year, facing — then a result. That is the minimum honest reading.
+
+### Open points (to decide before a build)
+
+- Default facing for HDB: main door, or “show both” without making the user pick a school of thought first.
+- Whether the partner stays selected by default, or the reading starts with the signed-in person only, with “add Sam” on the result.
+- Crop-and-rotate tooling: a simple rotate-plus-grid is enough for v1; a full four-corner crop can follow.
+- Map tiles and geocoding remain a commercial-licence blocker (section 22); the map path in step 1 and 2 stays behind whatever licence we use.
+- A **local AI assistant** (questions plus on-device memory) was asked about in the same conversation. It is **not** part of this redesign. Personal data must still stay on the phone. That idea should be scoped in a later section, after we confirm which local model or API is actually available (the “acer api” name was not found in the project; the Claude API we already use is build-time only and must not receive household data).
+
+### When this can be built
+
+Only after an explicit yes. Suggested implementation order if approved: (1) shorten onboarding and remove the unused place and fake sign-in, (2) Home hub + Read my home wizard with auto-save, wrapping the existing listing, compass, map and plan code rather than rewriting the engine, (3) merge the three result screens, (4) hide the old entry points from the main path, (5) phone-test the compass calibration copy on a real device (still on the section 22 checklist).
