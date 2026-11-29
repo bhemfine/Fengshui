@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rewrite Inkstone tarot readings.json with Opus 5.5. Schema stays compatible.
+"""Rewrite Destiny Oracle tarot readings.json with Opus 5.5. Schema stays compatible.
 
 No user data is sent. Shares the spend log at /tmp/opus-enrich/spend.json.
 """
@@ -26,7 +26,7 @@ MIN_LEN = {
 # 3–5 sentences for most fields; thread is a short clause
 SENT_RE = re.compile(r"[.!?]+")
 
-SYSTEM = """You rewrite original tarot interpretations for Inkstone, a calm Singapore/Malaysia Android app (English).
+SYSTEM = """You rewrite original tarot interpretations for Destiny Oracle, a calm Singapore/Malaysia Android app (English).
 
 Rules:
 - Write original wording. Do not copy Rider–Waite, Crowley, or any published deck, or paste the seed lines verbatim (you may keep their sense).

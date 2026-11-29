@@ -1,4 +1,4 @@
-# Inkstone — Flutter app (Android only)
+# Destiny Oracle — Flutter app (Android only)
 
 Skeleton of the Ultimate Feng Shui app in the approved B3 look (midnight + champagne gold, twinkling starfield, Cormorant SC + Source Serif 4). All 21 prototype screens are wired with go_router and use **Example data only** (`lib/data/sample_data.dart`). No network, no billing, no storage yet.
 

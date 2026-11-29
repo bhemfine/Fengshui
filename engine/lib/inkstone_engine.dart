@@ -1,4 +1,4 @@
-/// Offline chart engine for the Inkstone feng shui app.
+/// Offline chart engine for the Destiny Oracle feng shui app.
 library;
 
 export 'src/almanac.dart';

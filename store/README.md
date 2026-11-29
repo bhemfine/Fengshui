@@ -1,6 +1,6 @@
-# Inkstone: Google Play store and legal text
+# Destiny Oracle: Google Play store and legal text
 
-This folder holds the store listing and legal text for the Inkstone Android app. Inkstone is the working name. The final name is still an open decision.
+This folder holds the store listing and legal text for the Destiny Oracle Android app. The application id remains `com.inkstone.app` until a Play Store decision is made (it cannot change after first upload).
 
 | File | What it is |
 | --- | --- |

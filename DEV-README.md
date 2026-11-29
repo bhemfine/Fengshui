@@ -1,4 +1,4 @@
-# Inkstone — development assets (Android-only Flutter app)
+# Destiny Oracle — development assets (Android-only Flutter app)
 
 | Folder | What |
 |---|---|

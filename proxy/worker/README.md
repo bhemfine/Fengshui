@@ -1,4 +1,4 @@
-# Inkstone stateless proxy (Cloudflare Worker)
+# Destiny Oracle stateless proxy (Cloudflare Worker)
 
 A tiny Worker that hides the Anthropic and Google Maps keys, rate-limits per anonymous install, and forwards requests. It has no database and stores nothing.
 

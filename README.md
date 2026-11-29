@@ -10,7 +10,7 @@ The app knows you, your family and your home, and turns classical Chinese metaph
 
 Default schools: Flying Stars (Xuan Kong) and Eight Mansions (Ba Zhai) for homes, Four Pillars (BaZi) for people.
 
-This repository starts as the product and technical plan so it can be built (intended implementer: GitHub user **bhemfine**). The working title is still an open decision. The approved UI prototype uses the temporary name **Inkstone**.
+This repository starts as the product and technical plan so it can be built (intended implementer: GitHub user **bhemfine**). The app is called **Destiny Oracle** (chosen 29 Nov 2026; the prototype previously used the temporary name Inkstone). The Android application id remains `com.inkstone.app` until a Play Store decision is made.
 
 ## Modules
 

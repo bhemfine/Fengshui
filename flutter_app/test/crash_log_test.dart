@@ -32,7 +32,7 @@ void main() {
       expect(all.first.message, contains('boom 2'));
       expect(all.last.message, contains('boom 21'));
       final text = CrashLogStore.shareText(all);
-      expect(text, contains('Inkstone crash report'));
+      expect(text, contains('Destiny Oracle crash report'));
       expect(text.toLowerCase(), isNot(contains('alex tan')));
       expect(text.toLowerCase(), isNot(contains('birth')));
       await CrashLogStore.clear();

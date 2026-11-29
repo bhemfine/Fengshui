@@ -43,7 +43,7 @@ class CrashRecord {
   );
 
   String get asShareText =>
-      'Inkstone crash report (no personal data)\n'
+      'Destiny Oracle crash report (no personal data)\n'
       'Time: ${at.toIso8601String()}\n'
       'App: $appVersion\n'
       'Device: ${device ?? 'unknown'}\n'
@@ -143,7 +143,7 @@ class CrashLogStore {
 
   static String shareText(List<CrashRecord> records) {
     if (records.isEmpty) {
-      return 'Inkstone: no crash reports are stored on this phone.';
+      return 'Destiny Oracle: no crash reports are stored on this phone.';
     }
     return records.reversed.map((r) => r.asShareText).join('\n---\n');
   }

@@ -1,4 +1,4 @@
-# Google Play store listing: Inkstone
+# Google Play store listing: Destiny Oracle
 
 Publisher: [Publisher name] · Contact: [support email] · Effective: [date]
 
@@ -8,9 +8,9 @@ Publisher: [Publisher name] · Contact: [support email] · Effective: [date]
 
 | # | Name | Chars |
 | --- | --- | --- |
-| 1 | Inkstone: Feng Shui & BaZi | 26 |
-| 2 | Inkstone Feng Shui Daily | 24 |
-| 3 | Inkstone: Feng Shui Home Guide | 30 |
+| 1 | Destiny Oracle: Feng Shui | 25 |
+| 2 | Destiny Oracle Feng Shui | 24 |
+| 3 | Destiny Oracle Home Guide | 25 |
 
 Recommended: option 1.
 
@@ -29,16 +29,16 @@ Recommended: option 1.
 Character count: about 3,350 (limit 4,000). Recount in the Play Console before saving.
 
 ```
-Inkstone turns classical Chinese metaphysics into clear, personal advice for you, your family and your home. It is built for Singapore and Malaysia.
+Destiny Oracle turns classical Chinese metaphysics into clear, personal advice for you, your family and your home. It is built for Singapore and Malaysia.
 
 YOUR DATA STAYS ON YOUR PHONE
 There is no account to create and no sign-up. Your birth details, charts, floor plans, photos and journals are stored encrypted on your phone. We do not run a user database. When a feature needs AI or maps, the request passes through a private relay that keeps nothing. Backup is optional and stays under your control: save an encrypted file, or a copy in your own Google Drive. You can delete everything with one tap.
 
 BAZI AND KUA, CALCULATED EXACTLY
-Your Four Pillars, Day Master, element balance, luck pillars and Kua number are calculated on your device. The app uses true solar time and solar terms, and the same inputs always give the same chart. If you don't know your birth time, Inkstone shows what it can and never invents an hour. Every reading states the method and rule it is based on.
+Your Four Pillars, Day Master, element balance, luck pillars and Kua number are calculated on your device. The app uses true solar time and solar terms, and the same inputs always give the same chart. If you don't know your birth time, Destiny Oracle shows what it can and never invents an hour. Every reading states the method and rule it is based on.
 
 HDB AND CONDO FLOOR-PLAN CHECK
-Upload a photo or PDF of your floor plan, such as an HDB or condo brochure. Mark your rooms and set the facing with your phone compass. The app warns you about tilt and magnetic interference. Inkstone overlays the nine palaces, Bagua, Eight Mansions and Flying Stars, then matches each family member's lucky directions to beds and desks. You get a room-by-room list of what to place, move or adjust.
+Upload a photo or PDF of your floor plan, such as an HDB or condo brochure. Mark your rooms and set the facing with your phone compass. The app warns you about tilt and magnetic interference. Destiny Oracle overlays the nine palaces, Bagua, Eight Mansions and Flying Stars, then matches each family member's lucky directions to beds and desks. You get a room-by-room list of what to place, move or adjust.
 
 DAILY, MONTHLY AND YEARLY FORECASTS
 Your daily card shows your lucky colour, direction and hours, plus things to do and things to avoid. It is based on Tong Shu almanac rules and your own chart, not a generic zodiac, and it works offline. Monthly and yearly outlooks, Tai Sui clashes and an auspicious date finder are coming soon.
@@ -62,7 +62,7 @@ FREE AND PREMIUM
 Free: your profile, basic BaZi chart and daily card. Premium unlocks the full home analyser and advanced features as they are released. Subscriptions are handled by Google Play.
 
 PLEASE NOTE
-Inkstone is for entertainment and cultural guidance only. It is not medical, financial, legal or property advice. Remedies are traditional practices, not cures. Check property decisions with qualified professionals.
+Destiny Oracle is for entertainment and cultural guidance only. It is not medical, financial, legal or property advice. Remedies are traditional practices, not cures. Check property decisions with qualified professionals.
 
 Questions? Email [support email].
 ```
@@ -109,14 +109,14 @@ Use only screenshots of features available in the current build.
 
 ## Feature graphic (1024 × 500)
 
-- Headline: **Inkstone**
+- Headline: **Destiny Oracle**
 - Subline: *Feng shui and BaZi, personal and private*
 - Design: midnight starfield background, champagne gold compass
 
 ## Release notes v1.0
 
 ```
-Welcome to Inkstone v1.0
+Welcome to Destiny Oracle v1.0
 • Private profile with no account; all data is encrypted on your phone
 • BaZi Four Pillars, element balance, luck pillars and Kua directions
 • Daily card with lucky colour, direction, hours, dos and avoids (works offline)
