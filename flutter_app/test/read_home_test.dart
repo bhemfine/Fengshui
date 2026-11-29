@@ -209,4 +209,14 @@ void main() {
     expect(results.single.name, 'Our flat');
     expect(results.single.quickCheck!.people.map((p) => p.name), [mainUser.name]);
   });
+
+  testWidgets('closing before typing anything leaves no empty draft', (tester) async {
+    await _boot(tester);
+    appRouter.go(Routes.homeHub);
+    await _settle(tester);
+    await _tap(tester, find.byKey(const Key('hub-read')));
+    await _tap(tester, find.bySemanticsLabel(RegExp('Close')));
+    expect(houseRecords.value, isEmpty);
+    expect(find.byKey(const Key('hub-empty')), findsOneWidget);
+  });
 }
