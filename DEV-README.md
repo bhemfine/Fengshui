@@ -47,3 +47,8 @@ GitHub web upload takes max 100 files and 25 MB per file per upload, and keeps f
 - App: `lib/data/tarot_catalog.dart`, `tarot_classifier.dart`, `tarot_reading.dart`, `screens/tarot_screen.dart`, `widgets/tarot_deck.dart`. Question classification and reading composition run only on the phone. No network call.
 - Copy was drafted at build time with Claude Sonnet 5.5 (no user questions were sent). Have a practitioner review before launch. Card art is not included; fronts are typography.
 - Tests: `flutter_app/test/tarot_test.dart`.
+
+## Takeover pass: bugs, honest UI, accessibility, Read my home (30 Nov 2026)
+- See PLAN.md section 25. New: `lib/screens/home_hub_screen.dart`, `read_home_screen.dart`, `home_reading_screen.dart`, `lib/widgets/floor_reading_section.dart`, `live_refresh.dart`, `engine/lib/src/sg_time.dart`, bundled fonts in `flutter_app/assets/fonts/` (SIL OFL, licences alongside).
+- Tests load the bundled fonts once in `test/flutter_test_config.dart`.
+- Checked on the box (Flutter 3.50.1): `flutter analyze` 0 errors/warnings, `flutter test` 338 pass, engine `dart test` 109 pass. No APK built.

@@ -1775,8 +1775,8 @@ Confirm with the product owner before building any item below. Android only. No 
 | I Ching / Western natal | Not built | When natal is built: use JPL DE421/DE440 tables via Skyfield (MIT) at build time — not Swiss Ephemeris (AGPL) |
 | Replacement stars (替卦) | Not built | |
 | Crystals / rituals | Partial | Used in Your Year lists; no browser; shop is fake |
-| Masters marketplace | Demo | Sample data and snack stubs |
-| Paywall / Play Billing | Demo | Subscribe button does not bill. No IAP or ads SDK |
+| Masters marketplace | Demo, hidden | Sample data and snack stubs. Off the bottom nav and Me since 30 Nov 2026 (section 25); routes kept for review links |
+| Paywall / Play Billing | Demo, hidden | Subscribe does not bill; the plans page is no longer linked (section 25). No IAP or ads SDK |
 | Notifications | Built | Opt-in daily card, inexact, generic text; time picker on Me |
 | Chinese localisation | Out of scope | English only, decided 27 Nov 2026. The language control in Me stays English. |
 | Encrypted database and backup | Not built | Android Auto Backup is already off |
@@ -1794,7 +1794,7 @@ Routes are in `flutter_app/lib/router.dart`. Bottom nav: Today, Home, Readings, 
 6. **Store listing assets.** Replace the default Flutter icon. Add a feature graphic and device screenshots of real screens. The visible name is now SG Oracle Fate; the application id `com.inkstone.app` is still a placeholder to change only with a Play decision.
 7. **Real profiles.** Users still cannot save their own birth data (example couple only). **Delete my data** now clears SharedPreferences (home, checklist, notification prefs), the floor-plan folder, local crash logs, and resets the example home.
 8. **Entertainment disclaimer and content review.** Welcome and Me show “For guidance and entertainment. Not medical, legal or financial advice.” Tarot and palm do not surface it clearly. `content/README.md` says the copy is AI-drafted and needs a practitioner review before launch.
-9. **Fonts and Data safety for network.** `google_fonts` still loads Cormorant SC and Source Serif 4 at runtime (`typography.dart`). Both faces are SIL OFL and should be bundled, with runtime fetching turned off. Declare remaining network use (maps, listing import) on the Data safety form. The manifest now requests `INTERNET`, optional `CAMERA`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and `VIBRATE` — still no location permission. The privacy draft’s opening sections were updated on 27 Nov 2026 to match this build.
+9. **Fonts and Data safety for network.** ~~Fonts load at runtime~~ **Done 30 Nov 2026:** Cormorant SC and Source Serif 4 (SIL OFL) are bundled in `flutter_app/assets/fonts/` with their licences and runtime fetching is off. Declare remaining network use (maps, listing import) on the Data safety form. The manifest now requests `INTERNET`, optional `CAMERA`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and `VIBRATE` — still no location permission. The privacy draft’s opening sections were updated on 27 Nov 2026 to match this build.
 10. **Privacy-policy accuracy.** The opening sections of `store/privacy_policy.md` now describe this build honestly (no encryption, what is stored, camera/notifications, delete). Later sections are marked “intended at launch” and still need a publisher name, contact and hosted URL before Play.
 
 `allowBackup="false"` and the data-extraction rules that exclude cloud backup and device transfer are already correct and should be kept.
@@ -2079,7 +2079,9 @@ Code only. **No APK has been built.** This replaces Keep and Dismiss from 24.13.
 
 ## 23. Home and onboarding UX redesign (29 Nov 2026)
 
-This section is a **design proposal only**. No app behaviour has been changed for it, and no APK should be built until you explicitly say yes. It answers the v8 feedback that onboarding, pasting a listing, choosing a direction and uploading a floor plan feel messy, scattered, and full of fields.
+**Status 30 Nov 2026: built** (see section 25), with one change agreed with the owner: the example couple stay the default household and are ticked in "Who lives here?". No APK has been built yet.
+
+This section was first written as a design proposal. It answers the v8 feedback that onboarding, pasting a listing, choosing a direction and uploading a floor plan feel messy, scattered, and full of fields.
 
 The goal is a single guided **Read my home** path, short onboarding, one home hub, and silent auto-save. The engine (period, Kua, Flying Stars, 3×3 grid) stays as it is; this is about how people reach a first useful reading.
 
@@ -2227,3 +2229,35 @@ Do not treat a green widget-test run as proof the stall is gone on the Oppo unti
 ### When this can be built
 
 Only after an explicit yes. Suggested implementation order if approved: (1) shorten onboarding and remove the unused place and fake sign-in, (2) Home hub + Read my home wizard with auto-save, including the “Who lives here?” and buying/renting/staying step, wrapping the existing listing, compass, map and plan code rather than rewriting the engine, (3) merge the three result screens, (4) hide the old entry points from the main path, (5) phone-test the compass calibration copy on a real device (still on the section 22 checklist). The tarot stall fix above is already in the code; it only needs a yes before the next APK.
+
+
+---
+
+## 25. Takeover pass (29–30 Nov 2026): bugs, honest UI, accessibility, Read my home
+
+Approved by the owner on 29 Nov 2026 ("go with whatever you suggested", keep the example couple). Code and tests only; **no APK was built** (no Android SDK on the build box). Checked with Flutter 3.50.1: `flutter analyze` 0 errors and 0 warnings, `flutter test` 338 pass, engine `dart test` 109 pass. The UI/UX review used the UI/UX Pro Max rule set (accessibility, touch, typography, forms, navigation, motion) against the approved look in DESIGN.md; its auto-generated palette did not fit this product and was not used.
+
+### Bugs fixed
+- "Remember automatically" off now survives a restart (read at startup).
+- Forget everything / Delete my data can no longer be undone by a note-taking request still running (a wipe counter is checked before every write).
+- Old chats are not sent for summarising before the new privacy notice is accepted.
+- Daily reminder: the `flutter_local_notifications` receivers were missing from the manifest, so scheduled reminders would not show or survive a reboot. Predictive back enabled.
+- Back navigation: drill-down screens used `go`, so Android back left the app. They now `push`; Ask the Oracle, its settings and the notebook open full screen above the tab that opened them.
+- Today, Month, Year, Readings, BaZi and Compatibility refresh after midnight, when the app returns the next day, and when the household changes.
+- Delete my data also clears the cache folder (photo-picker copies, map tiles) and decoded images.
+- Picking a plan photo no longer turns the example home into "your home"; a new plan gets a new file name so the old image is not shown.
+- Stop ends an AI reply at once, even before the first byte.
+- Births before 1982 use Singapore's historical clock (UTC+7:30 from 1945 to 1981, and earlier offsets), not UTC+8. `engine/lib/src/sg_time.dart`.
+- Smaller: listing page reported once, a chat scroll crash, `mounted` checks, compass locked to portrait, content load retried after a failure.
+
+### Fake features off the main path
+Four tabs (Today, Home, Readings, Me). Masters demo, plans page, fake booking and example prescription are not linked. Welcome has no fake sign-in and no masters promise. Place of birth removed (unused). Remedies have no Buy button or prices. Readings lists Ask the Oracle and marks palm as an example.
+
+### Accessibility and UI
+48 dp touch targets; ripples visible on chips and the bottom nav; field edges at 3:1; error text in apricot next to the field; labels attached to fields for TalkBack; delete actions use a danger style, can be undone (notes, summary) or ask first (AI key); reminder is a switch; sticky footer hides while typing; text-size safe (every route tested at 360×740 with text at 2×); no pretend loading delays; outlined icons instead of emoji; faster exit transitions.
+
+### Read my home (section 23)
+Home tab opens on a hub. One wizard in four steps with silent drafts; one merged reading (`home_reading_screen.dart`) that is saved automatically and becomes the current home. Occupants drive the Kua fit. Listing links open the wizard pre-filled; the facing is never taken from a listing. Old quick check, floor reading and house check screens stay for links and older saved results.
+
+### Still open (needs the owner)
+Release signing and final app id; Play Billing or a free launch; licensed map tiles and geocoder; legal view on listing import; hosted privacy policy and Data safety (add the AI wording); encrypted storage; practitioner review of the copy; real-phone test (`docs/phone_test_checklist.md`), especially the reminder, back gestures, compass and text size.
