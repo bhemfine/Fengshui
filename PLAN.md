@@ -2080,13 +2080,14 @@ Path measured: a new user pastes a 99.co (or PropertyGuru / HDB) link, sets the 
 
 **Onboarding (first run only).** A short welcome, then **name, date of birth, and gender**. Birth time is optional and can be added later in Me (“hour pillar left out until you add it”). No place of birth. No fake sign-in. Then Today, with a clear **Read my home** card as well as the Home tab.
 
-**One wizard: Read my home** (progress: step of 3). A draft is written silently after each step, named from the address or “Untitled home”, with no dialog until the user wants to rename it.
+**One wizard: Read my home** (progress: step of 4). A draft is written silently after each step, named from the address or “Untitled home”, with no dialog until the user wants to rename it.
 
 1. **Where is the home?** Paste a PropertyGuru / 99.co / HDB link, *or* pick on the map, *or* skip. If a link is read, show a short confirm (“HDB · 2012 · 303B Anchorvale”) with Edit, not the ten-box review as the default. Type and year are confirmed here if the listing did not fill them. Address stays optional.
-2. **Which way does it face?** Start on the compass, on this step — not a separate calculator. Show a calibration hint (figure-8, hold flat, step away from metal and magnetic cases). Take readings (one is enough if the needle is steady; three if the user wants a mean, as today). Offer **eight directions** and **map bearing** (when we have a pin) as equals, not after a “do you know?” and “facing method” gate. Advanced: “Show main door and balcony” tucked away for HDB, defaulting to main door.
-3. **Floor plan (optional, skippable).** Gallery or camera, then crop and rotate so the door sits at the bottom; the 3×3 grid is applied automatically. The reading works without a photo.
+2. **Who lives here?** Tick boxes, prefilled from the saved household (**Alex** and **Sam** already listed, both ticked by default). The user can **untick themselves** — they may be reading a place they will not live in. **+ Add person** (parents or anyone else) asks only for name, date of birth and gender; no extra fields. On the same step: **Are you buying, renting, or staying here?** This is context only. **Feng shui follows the people who live and sleep in the home, not whose name is on the deed.** The facing and Flying Stars of the building stay the same whoever owns it; Kua, bedroom and desk advice use the **ticked occupants**, even if the app owner is a parent helping a child, a tenant, or a guest.
+3. **Which way does it face?** Start on the compass, on this step — not a separate calculator. Show a calibration hint (figure-8, hold flat, step away from metal and magnetic cases). Take readings (one is enough if the needle is steady; three if the user wants a mean, as today). Offer **eight directions** and **map bearing** (when we have a pin) as equals, not after a “do you know?” and “facing method” gate. Advanced: “Show main door and balcony” tucked away for HDB, defaulting to main door.
+4. **Floor plan (optional, skippable).** Gallery or camera, then crop and rotate so the door sits at the bottom; the 3×3 grid is applied automatically. The reading works without a photo.
 
-**One result, then one hub.** Period, facing, Kua fit for the household, Flying Stars and, if a plan was added, the grid — on a single reading. It is already saved. “Add a person”, the checklist, and remedies are links from the result, not from the start. The Home tab becomes a **home hub**: the current home, the latest reading, Saved homes, and a Read my home button. It is no longer the floor-plan form.
+**One result, then one hub.** Period, facing, Kua fit for the **ticked occupants**, Flying Stars and, if a plan was added, the grid — on a single reading. It is already saved. “Add a person”, the checklist, and remedies are links from the result as well, not only from the start. The Home tab becomes a **home hub**: the current home, the latest reading, Saved homes, and a Read my home button. It is no longer the floor-plan form.
 
 ```
 Today (after setup)              Read my home  ·  1 of 3
@@ -2137,24 +2138,33 @@ Same path: new user, paste a listing, compass, optional plan, one reading.
 
 | | Today (v8) | Proposed |
 | --- | --- | --- |
-| Screens visited | 10–12 | **6–7** (short welcome, birth, Today, wizard steps 1–3, one result) |
+| Screens visited | 10–12 | **7–8** (short welcome, birth, Today, wizard steps 1–4, one result) |
 | Distinct forms / tools | 8 | **3** (birth, the wizard, the result/hub) |
-| Field appearances | ~25–30 | **about 8–10** (3 on the birth screen, a short listing confirm, a facing action, optional crop) |
-| Unique facts to type or pick | ~15 | **4–6** if the link fills type and year; 6–7 if the user types type and year |
-| Required facts | 5–6 | **4** when the listing fills type and year (date, gender, facing, plus name or a default); type and year if not |
-| Taps, typical | ~25 | **about 15–18** |
+| Field appearances | ~25–30 | **about 10–12** (3 on the birth screen, a short listing confirm, occupant ticks, tenure, a facing action, optional crop) |
+| Unique facts to type or pick | ~15 | **4–6** if the link fills type and year and the household is already saved; a few more if the user adds a parent |
+| Required facts | 5–6 | **4** when the listing fills type and year (date, gender, facing, plus name or a default); type and year if not. Occupants are ticks, not new typing, when the household is already saved. |
+| Taps, typical | ~25 | **about 16–20** |
 | Drafts | Named, manual | Silent after each step |
 
-If the user skips the link and the plan, the path is: 3 birth fields, type, year, facing — then a result. That is the minimum honest reading.
+If the user skips the link and the plan, the path is: 3 birth fields, type, year, who lives here, facing — then a result. That is the minimum honest reading.
+
+### Tarot shuffle stall on a real phone (v7–v8)
+
+The v7 layout left the screen stuck on **“Shuffling...”** with one card back and a disabled Shuffle button (screenshot from the Oppo Find X10 Pro Max). The first fix (v8, `d37848c`) kept the deck mounted and added fallback timers, and widget tests passed. The stall was **reported again after v8**, likely on the same phone (version not confirmed).
+
+**What went wrong.** The parent’s timeout called `completeShuffleIfStuck` → `_goToArc()`, but `_goToArc` **refused to run unless the deck State was still in the shuffling phase**. If that State was remounted mid-shuffle (a layout, font or inset change is enough on a real device), the new State started at **idle**. Idle stacks seven card backs on one spot, so it looks like a single card. The timeout then became a no-op, the shuffle animation on the old State was cancelled, and the screen never advanced. The same stuck picture also appears if the orbit animation never ticks (ColorOS “remove animations” or animator scale 0 is **not** always the same as Flutter’s `MediaQuery.disableAnimations`) and the cards stay stacked at radius 0.
+
+**The fix (this change, not yet in an APK).** A single parent-owned `drawCards()` deals the cards and always advances to the pickable fan. The shuffle animation is cosmetic only. Pending cards and the desired phase live on the controller, so a remounted deck is rehydrated. `forceToArc()` works from idle. A hard timeout cannot be cancelled by a remount. If something still fails, the user sees an error and a retry, and the fault is written to the local crash log. Widget tests cover `disableAnimations`, muted tickers, zero-duration animations, and remount-during-shuffle; an `integration_test/tarot_shuffle_test.dart` is ready to run on a device or emulator.
+
+Do not treat a green widget-test run as proof the stall is gone on the Oppo until version 9 (or later) is installed and tried on that phone. No APK should be built until you explicitly say yes.
 
 ### Open points (to decide before a build)
 
 - Default facing for HDB: main door, or “show both” without making the user pick a school of thought first.
-- Whether the partner stays selected by default, or the reading starts with the signed-in person only, with “add Sam” on the result.
 - Crop-and-rotate tooling: a simple rotate-plus-grid is enough for v1; a full four-corner crop can follow.
-- Map tiles and geocoding remain a commercial-licence blocker (section 22); the map path in step 1 and 2 stays behind whatever licence we use.
+- Map tiles and geocoding remain a commercial-licence blocker (section 22); the map path in step 1 and 3 stays behind whatever licence we use.
 - A **local AI assistant** (questions plus on-device memory) was asked about in the same conversation. It is **not** part of this redesign. Personal data must still stay on the phone. That idea should be scoped in a later section, after we confirm which local model or API is actually available (the “acer api” name was not found in the project; the Claude API we already use is build-time only and must not receive household data).
 
 ### When this can be built
 
-Only after an explicit yes. Suggested implementation order if approved: (1) shorten onboarding and remove the unused place and fake sign-in, (2) Home hub + Read my home wizard with auto-save, wrapping the existing listing, compass, map and plan code rather than rewriting the engine, (3) merge the three result screens, (4) hide the old entry points from the main path, (5) phone-test the compass calibration copy on a real device (still on the section 22 checklist).
+Only after an explicit yes. Suggested implementation order if approved: (1) shorten onboarding and remove the unused place and fake sign-in, (2) Home hub + Read my home wizard with auto-save, including the “Who lives here?” and buying/renting/staying step, wrapping the existing listing, compass, map and plan code rather than rewriting the engine, (3) merge the three result screens, (4) hide the old entry points from the main path, (5) phone-test the compass calibration copy on a real device (still on the section 22 checklist). The tarot stall fix above is already in the code; it only needs a yes before the next APK.

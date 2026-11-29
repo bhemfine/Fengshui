@@ -13,8 +13,16 @@ class TarotDrawn {
 
 /// Secure by default; pass a seeded [Random] in tests.
 class TarotDealer {
-  TarotDealer([Random? rng]) : _rng = rng ?? Random.secure();
+  TarotDealer([Random? rng]) : _rng = rng ?? _secureOrFallback();
   final Random _rng;
+
+  static Random _secureOrFallback() {
+    try {
+      return Random.secure();
+    } catch (_) {
+      return Random();
+    }
+  }
 
   /// [count] unique cards, each independently upright or reversed at 50/50.
   List<TarotDrawn> draw(List<TarotCard> deck, int count) {
@@ -23,7 +31,8 @@ class TarotDealer {
     }
     final order = List<int>.generate(deck.length, (i) => i)..shuffle(_rng);
     return [
-      for (var i = 0; i < count; i++) TarotDrawn(card: deck[order[i]], reversed: _rng.nextBool()),
+      for (var i = 0; i < count; i++)
+        TarotDrawn(card: deck[order[i]], reversed: _rng.nextBool()),
     ];
   }
 }
@@ -85,7 +94,10 @@ class TarotComposer {
         ),
     ];
 
-    final opener = pack.openers[topic.name] ?? pack.openers['general'] ?? 'Here is a reading for your question.';
+    final opener =
+        pack.openers[topic.name] ??
+        pack.openers['general'] ??
+        'Here is a reading for your question.';
 
     String? yesNoText;
     TarotLean? lean;
@@ -114,10 +126,15 @@ class TarotComposer {
     );
   }
 
-  String _summary(List<TarotDrawn> draws, TarotSpread spread, TarotTopic topic) {
+  String _summary(
+    List<TarotDrawn> draws,
+    TarotSpread spread,
+    TarotTopic topic,
+  ) {
     if (draws.length == 1) {
       final closing = pack.closings['single'] ?? '';
-      return 'In short, this card points to ${draws.first.meanings.thread}. $closing'.trim();
+      return 'In short, this card points to ${draws.first.meanings.thread}. $closing'
+          .trim();
     }
     final parts = <String>[
       for (var i = 0; i < draws.length; i++)
@@ -125,7 +142,9 @@ class TarotComposer {
     ];
     final mixed = draws.any((d) => d.reversed) && draws.any((d) => !d.reversed);
     final allRev = draws.every((d) => d.reversed);
-    final closingKey = allRev ? 'all_reversed' : (mixed ? 'mixed' : 'all_upright');
+    final closingKey = allRev
+        ? 'all_reversed'
+        : (mixed ? 'mixed' : 'all_upright');
     final closing = pack.closings[closingKey] ?? '';
     final joined = parts.length == 2
         ? '${parts[0]}, and ${parts[1]}'
@@ -148,8 +167,8 @@ class TarotComposer {
   }
 
   String _leanSentence(TarotLean lean) => switch (lean) {
-        TarotLean.yes => 'The spread leans yes.',
-        TarotLean.no => 'The spread leans no.',
-        TarotLean.maybe => 'The spread leans mixed — not a clear yes or no.',
-      };
+    TarotLean.yes => 'The spread leans yes.',
+    TarotLean.no => 'The spread leans no.',
+    TarotLean.maybe => 'The spread leans mixed — not a clear yes or no.',
+  };
 }
