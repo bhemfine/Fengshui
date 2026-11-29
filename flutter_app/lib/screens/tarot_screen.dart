@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inkstone/data/crash_log.dart';
 import 'package:inkstone/data/household.dart';
 import 'package:inkstone/data/tarot_art.dart';
 import 'package:inkstone/data/tarot_catalog.dart';
@@ -30,15 +32,20 @@ class _TarotScreenState extends State<TarotScreen> {
   final _deck = TarotDeckController();
   final _deckKey = GlobalKey();
   Timer? _stuckTimer;
+  Timer? _flipTimer;
   final _q = TextEditingController();
-  final _dealer = TarotDealer();
+  late final TarotDealer _dealer = _safeDealer();
   TarotPhase _phase = TarotPhase.idle;
   TarotCatalog? _catalog;
   Object? _loadError;
+  String? _drawError;
   String _spreadId = 'single';
   TarotSpread? _dealSpread;
   int _pickedCount = 0;
   TarotReading? _reading;
+  int _drawGen = 0;
+  bool _drawInFlight = false;
+  Completer<void>? _drawReady;
 
   @override
   void initState() {
@@ -63,15 +70,33 @@ class _TarotScreenState extends State<TarotScreen> {
       final c = await TarotCatalog.load();
       if (!mounted) return;
       setState(() => _catalog = c);
-    } catch (e) {
+    } catch (e, st) {
+      unawaited(CrashLogStore.record(e, st));
       if (!mounted) return;
       setState(() => _loadError = e);
     }
   }
 
+  static TarotDealer _safeDealer() {
+    try {
+      return TarotDealer();
+    } catch (_) {
+      return TarotDealer(Random());
+    }
+  }
+
+  bool _skipMotion(BuildContext context) {
+    if (reduceMotion(context)) return true;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return true;
+    if (!TickerMode.valuesOf(context).enabled) return true;
+    return false;
+  }
+
   @override
   void dispose() {
     _stuckTimer?.cancel();
+    _flipTimer?.cancel();
+    _signalDrawReady();
     _deck.dispose();
     _q.dispose();
     super.dispose();
@@ -93,65 +118,183 @@ class _TarotScreenState extends State<TarotScreen> {
     };
   }
 
-  void _failShuffle() {
+  void _failShuffle([String? message, Object? error, StackTrace? stack]) {
     _stuckTimer?.cancel();
+    _flipTimer?.cancel();
+    _signalDrawReady();
+    if (error != null) {
+      unawaited(CrashLogStore.record(error, stack ?? StackTrace.current));
+    }
     if (!mounted) return;
-    setState(() => _phase = TarotPhase.idle);
+    setState(() {
+      _phase = TarotPhase.idle;
+      _drawError = message;
+    });
   }
 
-  void _start() {
+  /// Deal cards and advance to the pickable fan. The shuffle animation is
+  /// cosmetic only: this method always finishes (or shows an error with
+  /// retry) even if animation callbacks or a remounted deck never fire.
+  Future<void> _start() async {
     final cat = _catalog;
     if (cat == null) return;
-    try {
-      final spread = _spread;
-      final draws = _dealer.draw(cat.cards, spread.size);
-      setState(() {
-        _dealSpread = spread;
-        _pickedCount = 0;
-        _reading = null;
-      });
-      // Wait a frame so the deck is mounted (it is hidden while a reading
-      // is shown) and tickers are enabled before the shuffle starts.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        try {
-          if (!_deck.isAttached) {
-            _failShuffle();
-            return;
-          }
-          _deck.prepare(draws);
-          _deck.shuffle();
-          _stuckTimer?.cancel();
-          _stuckTimer = Timer(
-            Motion.tarotShuffle + const Duration(milliseconds: 800),
-            () {
-              if (mounted && _phase == TarotPhase.shuffling) {
-                _deck.completeShuffleIfStuck();
-              }
-            },
-          );
-        } catch (_) {
-          _failShuffle();
-        }
-      });
-    } catch (_) {
-      _failShuffle();
+    if (_drawInFlight) return;
+    if (_phase == TarotPhase.shuffling || _phase == TarotPhase.flipping) {
+      return;
     }
+    _drawInFlight = true;
+    final gen = ++_drawGen;
+    _stuckTimer?.cancel();
+    _flipTimer?.cancel();
+    try {
+      await _drawCards(cat, gen);
+    } finally {
+      if (gen == _drawGen) _drawInFlight = false;
+    }
+  }
+
+  Future<void> _drawCards(TarotCatalog cat, int gen) async {
+    final spread = _spread;
+    List<TarotDrawn> draws;
+    try {
+      draws = _dealer.draw(cat.cards, spread.size);
+    } catch (e) {
+      try {
+        draws = TarotDealer(Random()).draw(cat.cards, spread.size);
+      } catch (e2, st2) {
+        _failShuffle('The cards could not be dealt. Try again.', e2, st2);
+        return;
+      }
+    }
+    if (!mounted || gen != _drawGen) return;
+
+    setState(() {
+      _dealSpread = spread;
+      _pickedCount = 0;
+      _reading = null;
+      _drawError = null;
+      _phase = TarotPhase.shuffling;
+    });
+
+    // The parent owns readiness. The deck may play a shuffle, but a hard
+    // timeout always calls [TarotDeckController.forceToArc], which works
+    // even if the State was remounted back to idle.
+    final skip = _skipMotion(context);
+    final timeout = skip
+        ? const Duration(milliseconds: 80)
+        : Motion.tarotShuffle + const Duration(milliseconds: 600);
+    final ready = Completer<void>();
+    _drawReady = ready;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || gen != _drawGen) return;
+      try {
+        _deck.prepare(draws);
+        if (skip || _skipMotion(context)) {
+          _deck.forceToArc();
+        } else {
+          _deck.shuffle();
+        }
+      } catch (e, st) {
+        unawaited(CrashLogStore.record(e, st));
+        try {
+          _deck.prepare(draws);
+          _deck.forceToArc();
+        } catch (e2, st2) {
+          unawaited(CrashLogStore.record(e2, st2));
+          _signalDrawReady();
+        }
+      }
+    });
+
+    _stuckTimer = Timer(timeout, _signalDrawReady);
+
+    await ready.future;
+    if (!mounted || gen != _drawGen) return;
+    _advanceToArc(gen);
+  }
+
+  void _signalDrawReady() {
+    final c = _drawReady;
+    if (c != null && !c.isCompleted) c.complete();
+  }
+
+  void _onDeckPhase(TarotPhase p) {
+    if (p == TarotPhase.arc ||
+        p == TarotPhase.flipping ||
+        p == TarotPhase.revealed) {
+      _stuckTimer?.cancel();
+      _signalDrawReady();
+    }
+    if (p == TarotPhase.flipping) {
+      _flipTimer?.cancel();
+      _flipTimer = Timer(
+        Motion.tarotFlip + const Duration(milliseconds: 400),
+        () {
+          if (!mounted) return;
+          if (_phase == TarotPhase.flipping) {
+            _deck.completeFlipIfStuck();
+          }
+        },
+      );
+    } else {
+      _flipTimer?.cancel();
+    }
+    if (!mounted) return;
+    setState(() {
+      _phase = p;
+      _pickedCount = _deck.pickedCount;
+    });
+  }
+
+  void _advanceToArc(int gen) {
+    if (!mounted || gen != _drawGen) return;
+    _stuckTimer?.cancel();
+    try {
+      _deck.forceToArc();
+    } catch (e, st) {
+      unawaited(CrashLogStore.record(e, st));
+    }
+    if (_phase == TarotPhase.flipping || _phase == TarotPhase.revealed) {
+      return;
+    }
+    if (_phase == TarotPhase.arc) return;
+    if (!_deck.isAttached && !_deck.hasPending) {
+      _failShuffle(
+        'The cards could not be shown. Try again.',
+        StateError('Tarot deck was not attached when the shuffle timed out'),
+        StackTrace.current,
+      );
+      return;
+    }
+    setState(() => _phase = TarotPhase.arc);
   }
 
   void _onRevealed(List<TarotDrawn> draws) {
     final cat = _catalog;
     if (cat == null) return;
-    final q = TarotClassifier(cat.classifier).classify(_q.text);
-    final spread = _dealSpread ?? _spread;
-    final reading = TarotComposer(
-      cat.spreads,
-      disclaimer: cat.disclaimer,
-    ).compose(draws: draws, spread: spread, question: q);
-    setState(() {
-      _pickedCount = draws.length;
-      _reading = reading;
-    });
+    try {
+      final q = TarotClassifier(cat.classifier).classify(_q.text);
+      final spread = _dealSpread ?? _spread;
+      final reading = TarotComposer(
+        cat.spreads,
+        disclaimer: cat.disclaimer,
+      ).compose(draws: draws, spread: spread, question: q);
+      if (!mounted) return;
+      setState(() {
+        _pickedCount = draws.length;
+        _reading = reading;
+        _drawError = null;
+      });
+    } catch (e, st) {
+      unawaited(CrashLogStore.record(e, st));
+      if (!mounted) return;
+      setState(() {
+        _drawError = 'The reading could not be written. Try again.';
+        _phase = TarotPhase.idle;
+        _reading = null;
+      });
+    }
   }
 
   @override
@@ -219,15 +362,7 @@ class _TarotScreenState extends State<TarotScreen> {
                                       key: _deckKey,
                                       controller: _deck,
                                       height: h,
-                                      onPhaseChanged: (p) {
-                                        if (p != TarotPhase.shuffling) {
-                                          _stuckTimer?.cancel();
-                                        }
-                                        setState(() {
-                                          _phase = p;
-                                          _pickedCount = _deck.pickedCount;
-                                        });
-                                      },
+                                      onPhaseChanged: _onDeckPhase,
                                       onRevealed: _onRevealed,
                                     );
                                   },
@@ -245,6 +380,18 @@ class _TarotScreenState extends State<TarotScreen> {
                       ),
                     ),
                   ),
+                  if (_drawError != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                      child: Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _drawError!,
+                          textAlign: TextAlign.center,
+                          style: InkText.body(color: AppColors.care),
+                        ),
+                      ),
+                    ),
                   if (_prompt.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
@@ -262,7 +409,11 @@ class _TarotScreenState extends State<TarotScreen> {
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                       child: MidnightButton(
                         label: 'Shuffle',
-                        onPressed: busy ? null : _start,
+                        onPressed: busy
+                            ? null
+                            : () {
+                                unawaited(_start());
+                              },
                       ),
                     ),
                   if (drawn)
@@ -270,7 +421,9 @@ class _TarotScreenState extends State<TarotScreen> {
                       flex: 4,
                       child: _ReadingSheet(
                         reading: _reading!,
-                        onShuffle: _start,
+                        onShuffle: () {
+                          unawaited(_start());
+                        },
                       ),
                     ),
                 ],

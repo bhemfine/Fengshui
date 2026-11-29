@@ -12,19 +12,79 @@ import '../theme/typography.dart';
 enum TarotPhase { idle, shuffling, arc, flipping, revealed }
 
 /// Drive the deck from a screen: prepare draws, then shuffle / reset.
+///
+/// Pending cards and the desired phase live on the controller, not only on
+/// [State]. If the widget is remounted mid-shuffle (a new State starts at
+/// idle), the new State is rehydrated and can still be forced to the pickable
+/// fan. Animation is cosmetic; [forceToArc] is the source of truth for
+/// "the cards are ready to pick".
 class TarotDeckController extends ChangeNotifier {
   _TarotDeckState? _s;
-  TarotPhase get phase => _s?._phase ?? TarotPhase.idle;
+  List<TarotDrawn> _pending = const [];
+  TarotPhase _desired = TarotPhase.idle;
+
+  TarotPhase get phase => _s?._phase ?? _desired;
   bool get isAttached => _s != null;
   int get pickedCount => _s?._picked.length ?? 0;
+  bool get hasPending => _pending.isNotEmpty;
 
   /// Cards to reveal, in pick order. Call before [shuffle].
-  void prepare(List<TarotDrawn> draws) => _s?._prepare(draws);
-  void shuffle() => _s?._shuffle();
-  void reset() => _s?._reset();
+  void prepare(List<TarotDrawn> draws) {
+    _pending = List.of(draws);
+    _s?._prepare(draws);
+  }
+
+  /// Start the cosmetic shuffle. Does not have to complete for a draw
+  /// to become pickable — the parent should also call [forceToArc].
+  void shuffle() {
+    _desired = TarotPhase.shuffling;
+    _s?._shuffle();
+  }
+
+  void reset() {
+    _desired = TarotPhase.idle;
+    _pending = const [];
+    _s?._reset();
+  }
+
+  /// Jump to the pickable fan from any pre-reveal phase, including a
+  /// remounted State that has gone back to idle. Safe to call repeatedly.
+  void forceToArc() {
+    _desired = TarotPhase.arc;
+    _s?._forceToArc();
+  }
 
   /// If a shuffle animation never finished, jump to the pickable arc.
-  void completeShuffleIfStuck() => _s?._completeShuffleIfStuck();
+  void completeShuffleIfStuck() => forceToArc();
+
+  /// If a flip animation never finished, complete the current pick.
+  void completeFlipIfStuck() => _s?._completeFlipIfStuck();
+
+  void _attach(_TarotDeckState s) {
+    _s = s;
+    if (_pending.isNotEmpty) {
+      s._pending = List.of(_pending);
+    }
+    // setState is not legal during the new State's initState, so sync
+    // the visual phase on the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_s != s || !s.mounted) return;
+      if (_pending.isEmpty) return;
+      if (_desired == TarotPhase.arc ||
+          _desired == TarotPhase.flipping ||
+          _desired == TarotPhase.revealed) {
+        if (_desired != TarotPhase.revealed) {
+          s._forceToArc();
+        }
+      } else if (_desired == TarotPhase.shuffling) {
+        s._shuffle();
+      }
+    });
+  }
+
+  void _detach(_TarotDeckState s) {
+    if (_s == s) _s = null;
+  }
 }
 
 /// Seven backs: shuffle orbit → arc → tap until the prepared spread is filled.
@@ -41,6 +101,10 @@ class TarotDeck extends StatefulWidget {
   final ValueChanged<List<TarotDrawn>>? onRevealed;
   final ValueChanged<TarotPhase>? onPhaseChanged;
   final double height;
+
+  /// Tests can set this to [Duration.zero] (or any short value) to simulate
+  /// a device whose animation scale is off. Cleared in test tearDown.
+  static Duration? debugDuration;
 
   @override
   State<TarotDeck> createState() => _TarotDeckState();
@@ -65,30 +129,53 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
   final _picked = <int, TarotDrawn>{};
   final _order = <int>[];
   Timer? _arcFallback;
+  Timer? _flipFallback;
+  Timer? _settleFallback;
 
   @override
   void initState() {
     super.initState();
-    widget.controller?._s = this;
+    widget.controller?._attach(this);
   }
 
   @override
   void didUpdateWidget(covariant TarotDeck old) {
     super.didUpdateWidget(old);
     if (old.controller != widget.controller) {
-      old.controller?._s = null;
-      widget.controller?._s = this;
+      old.controller?._detach(this);
+      widget.controller?._attach(this);
     }
   }
 
   @override
   void dispose() {
-    if (widget.controller?._s == this) widget.controller?._s = null;
+    widget.controller?._detach(this);
     _arcFallback?.cancel();
+    _flipFallback?.cancel();
+    _settleFallback?.cancel();
     _orbit.dispose();
     _settle.dispose();
     _flip.dispose();
     super.dispose();
+  }
+
+  bool get _skipMotion {
+    if (!mounted) return true;
+    if (reduceMotion(context)) return true;
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return true;
+    if (!TickerMode.valuesOf(context).enabled) return true;
+    return false;
+  }
+
+  Duration get _orbitDur =>
+      _orbit.duration ?? TarotDeck.debugDuration ?? Motion.tarotShuffle;
+
+  void _applyDebugDuration() {
+    final d = TarotDeck.debugDuration;
+    if (d == null) return;
+    _orbit.duration = d;
+    _settle.duration = d;
+    _flip.duration = d;
   }
 
   void _setPhase(TarotPhase p) {
@@ -102,6 +189,9 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
   }
 
   void _reset() {
+    _arcFallback?.cancel();
+    _flipFallback?.cancel();
+    _settleFallback?.cancel();
     _orbit.stop();
     _settle.stop();
     _flip.stop();
@@ -113,24 +203,67 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
     _setPhase(TarotPhase.idle);
   }
 
-  void _goToArc() {
+  /// Land on the pickable fan. Does not require [_phase] to be shuffling,
+  /// so a remounted idle State can still recover.
+  void _forceToArc() {
+    if (!mounted) return;
+    final stored = widget.controller?._pending ?? const <TarotDrawn>[];
+    if (_pending.isEmpty && stored.isNotEmpty) {
+      _pending = List.of(stored);
+    }
+    if (_pending.isEmpty) return;
+    if (_phase == TarotPhase.flipping || _phase == TarotPhase.revealed) {
+      return;
+    }
     _arcFallback?.cancel();
     _arcFallback = null;
-    if (!mounted || _phase != TarotPhase.shuffling) return;
-    _setPhase(TarotPhase.arc);
-    if (reduceMotion(context)) {
-      _settle.value = 1;
-    } else {
-      _settle.forward(from: 0);
+    _orbit.stop();
+    if (_phase != TarotPhase.arc) {
+      _setPhase(TarotPhase.arc);
     }
+    _snapOrRunSettle();
   }
 
-  void _completeShuffleIfStuck() => _goToArc();
+  void _snapOrRunSettle() {
+    if (!mounted) return;
+    _settleFallback?.cancel();
+    if (_skipMotion || (_settle.duration ?? Duration.zero) == Duration.zero) {
+      _settle.value = 1;
+      return;
+    }
+    _settle.forward(from: 0);
+    // If tickers are muted after we start, snap the fan open so the
+    // cards are not left stacked on one spot (which looks like idle).
+    _settleFallback = Timer(
+      (_settle.duration ?? Motion.tarotSettle) +
+          const Duration(milliseconds: 200),
+      () {
+        if (!mounted) return;
+        if (_phase == TarotPhase.arc && _settle.value < 1) {
+          _settle.value = 1;
+          setState(() {});
+        }
+      },
+    );
+  }
 
   void _shuffle() {
     // Do not bounce through idle: that made the parent rebuild the setup
     // panel and could remount this State, leaving the screen stuck on
     // "Shuffling..." with a fresh idle deck.
+    final stored = widget.controller?._pending ?? const <TarotDrawn>[];
+    if (_pending.isEmpty && stored.isNotEmpty) {
+      _pending = List.of(stored);
+    }
+    if (_pending.isEmpty) return;
+    if (_phase == TarotPhase.arc ||
+        _phase == TarotPhase.flipping ||
+        _phase == TarotPhase.revealed) {
+      return;
+    }
+    _arcFallback?.cancel();
+    _flipFallback?.cancel();
+    _settleFallback?.cancel();
     _orbit.stop();
     _settle.stop();
     _flip.stop();
@@ -139,18 +272,47 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
     _flip.value = 0;
     _picked.clear();
     _order.clear();
-    _setPhase(TarotPhase.shuffling);
-    if (reduceMotion(context)) {
-      _settle.value = 1;
-      _setPhase(TarotPhase.arc);
+    _applyDebugDuration();
+    if (_skipMotion) {
+      _forceToArc();
       return;
     }
-    _orbit.forward(from: 0).then((_) => _goToArc(), onError: (_) => _goToArc());
-    _arcFallback?.cancel();
-    _arcFallback = Timer(
-      Motion.tarotShuffle + const Duration(milliseconds: 400),
-      _goToArc,
-    );
+    _setPhase(TarotPhase.shuffling);
+    _orbit
+        .forward(from: 0)
+        .then(
+          (_) {
+            if (mounted && _phase == TarotPhase.shuffling) _forceToArc();
+          },
+          onError: (_) {
+            if (mounted && _phase == TarotPhase.shuffling) _forceToArc();
+          },
+        );
+    _arcFallback = Timer(_orbitDur + const Duration(milliseconds: 400), () {
+      if (mounted && _phase == TarotPhase.shuffling) _forceToArc();
+    });
+  }
+
+  void _completeFlipIfStuck() {
+    if (!mounted) return;
+    if (_phase == TarotPhase.flipping) _finishFlip();
+  }
+
+  void _finishFlip() {
+    if (!mounted) return;
+    _flipFallback?.cancel();
+    _flipFallback = null;
+    if (_phase != TarotPhase.flipping) return;
+    _flip.stop();
+    if (_flip.value < 1) {
+      _flip.value = 1;
+    }
+    if (_picked.length >= _pending.length) {
+      _setPhase(TarotPhase.revealed);
+      widget.onRevealed?.call([for (final k in _order) _picked[k]!]);
+    } else {
+      _setPhase(TarotPhase.arc);
+    }
   }
 
   void _pick(int i) {
@@ -164,24 +326,27 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
       _order.add(i);
     });
     _setPhase(TarotPhase.flipping);
-    void done() {
-      if (!mounted) return;
-      if (_picked.length >= _pending.length) {
-        _setPhase(TarotPhase.revealed);
-        widget.onRevealed?.call([for (final k in _order) _picked[k]!]);
-      } else {
-        _setPhase(TarotPhase.arc);
-      }
-    }
-
-    if (reduceMotion(context)) {
+    _applyDebugDuration();
+    if (_skipMotion) {
       _flip.value = 1;
-      done();
-    } else {
-      _flip.forward(from: 0).then((_) {
-        if (mounted && _phase == TarotPhase.flipping) done();
-      });
+      _finishFlip();
+      return;
     }
+    _flip
+        .forward(from: 0)
+        .then(
+          (_) {
+            if (mounted && _phase == TarotPhase.flipping) _finishFlip();
+          },
+          onError: (_) {
+            if (mounted && _phase == TarotPhase.flipping) _finishFlip();
+          },
+        );
+    _flipFallback?.cancel();
+    _flipFallback = Timer(
+      (_flip.duration ?? Motion.tarotFlip) + const Duration(milliseconds: 400),
+      _completeFlipIfStuck,
+    );
   }
 
   (Offset, double) _arc(int i) {
@@ -349,7 +514,11 @@ class _Back extends StatelessWidget {
       ],
     ),
     clipBehavior: Clip.antiAlias,
-    child: Image.asset(TarotArt.backAsset, fit: BoxFit.cover),
+    child: Image.asset(
+      TarotArt.backAsset,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFF0F1636)),
+    ),
   );
 }
 
