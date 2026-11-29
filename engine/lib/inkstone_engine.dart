@@ -1,4 +1,4 @@
-/// Offline chart engine for the Destiny Oracle feng shui app.
+/// Offline chart engine for the Lumen Fate feng shui app.
 library;
 
 export 'src/almanac.dart';

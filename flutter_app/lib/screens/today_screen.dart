@@ -89,7 +89,7 @@ class TodayScreen extends StatelessWidget {
                     ? InkIconButton(
                         key: const Key('today-ask'),
                         icon: Icons.chat_bubble_outline,
-                        semanticLabel: 'Ask the Oracle',
+                        semanticLabel: 'Ask Lumen',
                         onTap: () => context.go(Routes.assistant),
                       )
                     : const SizedBox.shrink(),

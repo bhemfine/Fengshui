@@ -18,7 +18,7 @@ class WelcomeScreen extends StatelessWidget {
         const Center(child: _Seal()),
         const SizedBox(height: 6),
         Text(
-          'Destiny Oracle',
+          'Lumen Fate',
           textAlign: TextAlign.center,
           style: InkText.display(size: 34, height: 1.1),
         ),
@@ -158,7 +158,7 @@ class _SealState extends State<_Seal> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Seal 命 — Destiny Oracle',
+      label: 'Seal 光 — Lumen Fate',
       child: SizedBox(
         width: 150,
         height: 150,
@@ -210,7 +210,7 @@ class _SealState extends State<_Seal> with SingleTickerProviderStateMixin {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      '命',
+                      '光',
                       style: InkText.body(
                         size: 40,
                         color: AppColors.ivory,
@@ -218,7 +218,7 @@ class _SealState extends State<_Seal> with SingleTickerProviderStateMixin {
                       ),
                     ),
                     Text(
-                      'Oracle',
+                      'Lumen',
                       style: InkText.display(
                         size: 11,
                         color: AppColors.gold2,

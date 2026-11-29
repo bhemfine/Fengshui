@@ -108,7 +108,7 @@ void main() {
   }
 
   group('Me page and settings', () {
-    testWidgets('Me shows a set-up card and no Ask the Oracle until a provider works', (tester) async {
+    testWidgets('Me shows a set-up card and no Ask Lumen until a provider works', (tester) async {
       await boot(tester);
       await _go(tester, Routes.profile);
       expect(find.byKey(const Key('me-ai-settings')), findsOneWidget);
@@ -118,7 +118,7 @@ void main() {
       expect(find.byKey(const Key('today-ask')), findsNothing);
     });
 
-    testWidgets('Claude: key, test, choose model, save; then Ask the Oracle appears', (tester) async {
+    testWidgets('Claude: key, test, choose model, save; then Ask Lumen appears', (tester) async {
       client.models = const [AiModelInfo('claude-x', name: 'Claude X'), AiModelInfo('claude-y', name: 'Claude Y')];
       await boot(tester);
       await _go(tester, Routes.profile);
@@ -275,7 +275,7 @@ void main() {
     });
   });
 
-  group('Ask the Oracle', () {
+  group('Ask Lumen', () {
     testWidgets('without a provider it explains and links to settings', (tester) async {
       await boot(tester);
       await _go(tester, Routes.assistant);

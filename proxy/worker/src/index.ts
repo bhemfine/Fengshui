@@ -1,4 +1,4 @@
-// Destiny Oracle stateless proxy.
+// Lumen Fate stateless proxy.
 // Rules: no storage bindings, no console.log of bodies or identifiers, no IP forwarding,
 // Cache-Control: no-store on every response.
 

@@ -1,4 +1,4 @@
-# Destiny Oracle content (JSON, English with Chinese terms + pinyin + translation)
+# Lumen Fate content (JSON, English with Chinese terms + pinyin + translation)
 
 | File | Contents |
 |---|---|
