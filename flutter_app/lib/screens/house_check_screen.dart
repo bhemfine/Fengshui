@@ -140,7 +140,8 @@ class _HouseCheckScreenState extends State<HouseCheckScreen> {
               ],
               const SizedBox(height: 6),
               Text(
-                'Birth times unknown — hour-based checks left out. Scores rank the facing within each person\'s 8 directions.',
+                '${[mainUser, partner].every((p) => p.timeKnown) ? '' : 'A birth time is not known, so hour-based checks are left out. '}'
+                'Scores rank the facing within each person\'s 8 directions.',
                 style: InkText.small,
               ),
             ],

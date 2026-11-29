@@ -480,6 +480,7 @@ class _FacingPicker extends StatefulWidget {
 class _FacingPickerState extends State<_FacingPicker> {
   bool? _know;
   final _deg = TextEditingController();
+  String? _degError;
 
   @override
   void dispose() {
@@ -540,12 +541,20 @@ class _FacingPickerState extends State<_FacingPicker> {
                 decimal: true,
               ),
               style: InkText.body(size: 15),
-              decoration: const InputDecoration(
-                hintText: 'or type degrees, 0–359 (0 = north)',
+              decoration: InputDecoration(
+                labelText: 'Or type degrees, 0–359 (0 = north)',
+                errorText: _degError,
               ),
               onChanged: (s) {
-                final d = double.tryParse(s.trim());
-                widget.onChanged(d == null || d < 0 || d >= 360 ? null : d);
+                final t = s.trim();
+                final d = double.tryParse(t);
+                final ok = d != null && d >= 0 && d < 360;
+                setState(() {
+                  _degError = t.isEmpty || ok
+                      ? null
+                      : (d == null ? 'Type a number, for example 142.' : 'Use 0 to 359. 360 is north again, so type 0.');
+                });
+                widget.onChanged(ok ? d : null);
               },
             ),
           ],

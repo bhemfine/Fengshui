@@ -25,20 +25,22 @@ class InkBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.navFill,
-        border: Border(top: BorderSide(color: AppColors.goldDim)),
-      ),
+    // Material (not a decorated box) so the tap ripple is drawn on the bar.
+    return Material(
+      color: AppColors.navFill,
+      shape: const Border(top: BorderSide(color: AppColors.goldDim)),
       child: SafeArea(
         top: false,
-        child: SizedBox(
-          height: 64,
-          child: Row(
-            children: [
-              for (var i = 0; i < _items.length; i++)
-                Expanded(child: _Tab(item: _items[i], selected: i == currentIndex, onTap: () => onTap(i))),
-            ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 64),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < _items.length; i++)
+                  Expanded(child: _Tab(item: _items[i], selected: i == currentIndex, onTap: () => onTap(i))),
+              ],
+            ),
           ),
         ),
       ),
@@ -64,13 +66,20 @@ class _Tab extends StatelessWidget {
         child: ExcludeSemantics(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
             children: [
+              const SizedBox(height: 8),
               Icon(item.icon,
                   size: 22,
                   color: color,
                   shadows: selected ? [Shadow(color: AppColors.gold2.withValues(alpha: 0.5), blurRadius: 4)] : null),
               const SizedBox(height: 3),
-              Text(item.label, style: InkText.tab.copyWith(color: color)),
+              // One line at any text size: large text shrinks to fit the tab.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(item.label, maxLines: 1, style: InkText.tab.copyWith(color: color)),
+              ),
+              const SizedBox(height: 8),
             ],
           ),
         ),

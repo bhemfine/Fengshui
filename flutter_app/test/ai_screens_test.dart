@@ -282,6 +282,8 @@ void main() {
       await _go(tester, Routes.aiSettings);
       expect(find.byKey(const Key('ai-remove-key')), findsOneWidget);
       await _tap(tester, find.byKey(const Key('ai-remove-key')));
+      expect(secrets.data, isNotEmpty, reason: 'asks first');
+      await _tap(tester, find.byKey(const Key('ai-remove-confirm')));
       expect(secrets.data, isEmpty);
       expect(find.text('Key removed from this phone.'), findsOneWidget);
       expect(AiSettingsStore.instance.isConfigured, isFalse);
@@ -625,6 +627,11 @@ void main() {
       await _tap(tester, find.byKey(Key('delete-$id')));
       expect(store.notes, isEmpty);
       expect(find.byKey(const Key('memory-empty')), findsOneWidget);
+      // A single delete can be undone from the snack bar.
+      await _tap(tester, find.text('Undo'));
+      expect(store.notes.length, 1);
+      await _tap(tester, find.byKey(Key('delete-${store.notes.single.id}')));
+      expect(store.notes, isEmpty);
     });
 
     testWidgets('editing a note the assistant wrote makes it yours, so it is protected', (tester) async {

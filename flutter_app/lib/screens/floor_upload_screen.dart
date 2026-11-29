@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:inkstone/data/current_home.dart';
 import 'package:inkstone/data/home_plan_store.dart';
-import 'package:inkstone/motion/motion.dart';
 import 'package:inkstone/router.dart';
 import 'package:inkstone/theme/colors.dart';
 import 'package:inkstone/theme/typography.dart';
@@ -23,8 +22,6 @@ class FloorUploadScreen extends StatefulWidget {
 class _FloorUploadScreenState extends State<FloorUploadScreen> {
   late int _deg = currentHome.value.facingDegrees.round();
   late double _rot = currentHome.value.planRotationDeg;
-  bool _reading = false;
-  Timer? _t;
   SavedPlan? _saved;
 
   @override
@@ -58,7 +55,6 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
   @override
   void dispose() {
     currentHome.removeListener(_onHome);
-    _t?.cancel();
     super.dispose();
   }
 
@@ -114,21 +110,14 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
     }
   }
 
+  // No pretend "reading" pause: the result is worked out instantly on the phone.
   void _read() {
     unawaited(_persist());
-    final d = reduceMotion(context) ? 150 : 600;
-    setState(() => _reading = true);
-    _t?.cancel();
-    _t = Timer(Duration(milliseconds: d), () {
-      if (!mounted) return;
-      setState(() => _reading = false);
-      context.push(Routes.floorResult);
-    });
+    context.push(Routes.floorResult);
   }
 
   @override
   Widget build(BuildContext context) {
-    final rm = reduceMotion(context);
     final home = currentHome.value;
     return InkstoneScaffold(
       title: 'Add your floor plan',
@@ -139,27 +128,9 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (_reading) ...[
-            Text('Reading your plan…', style: InkText.small),
-            const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: TweenAnimationBuilder<double>(
-                tween: Tween(begin: rm ? 1 : 0, end: 1),
-                duration: const Duration(milliseconds: 600),
-                builder: (context, v, _) => LinearProgressIndicator(
-                  value: v,
-                  minHeight: 4,
-                  color: AppColors.gold2,
-                  backgroundColor: AppColors.gold.withValues(alpha: 0.2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
           MidnightButton(
             label: 'Read my home',
-            onPressed: _reading ? null : _read,
+            onPressed: _read,
           ),
         ],
       ),
@@ -249,19 +220,17 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
         ButtonRow(
           first: GhostButton(
             label: 'Choose from gallery',
-            onPressed: _reading ? null : () => _pick(ImageSource.gallery),
+            onPressed: () => _pick(ImageSource.gallery),
           ),
           second: GhostButton(
             label: 'Photograph a plan',
-            onPressed: _reading ? null : () => _pick(ImageSource.camera),
+            onPressed: () => _pick(ImageSource.camera),
           ),
         ),
         const SizedBox(height: 8),
         GhostButton(
           label: 'Use the example home (Tampines, 142°)',
-          onPressed: _reading
-              ? null
-              : () async {
+          onPressed: () async {
                   await clearCurrentHome();
                   if (!mounted) return;
                   setState(() {});
@@ -306,13 +275,30 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
                 'Rotate the plan so the front door is at the bottom',
                 style: InkText.body(size: 15, color: AppColors.ivory2),
               ),
-              Slider(
-                value: _rot,
-                min: 0,
-                max: 359,
-                divisions: 359,
-                label: '${_rot.round()}°',
-                onChanged: _setRot,
+              Row(
+                children: [
+                  InkIconButton(
+                    icon: Icons.rotate_left,
+                    semanticLabel: 'Turn the plan a quarter left',
+                    onTap: () => _setRot((_rot - 90) % 360),
+                  ),
+                  Expanded(
+                    child: Slider(
+                      value: _rot,
+                      min: 0,
+                      max: 359,
+                      divisions: 359,
+                      label: '${_rot.round()}°',
+                      semanticFormatterCallback: (v) => '${v.round()} degrees',
+                      onChanged: _setRot,
+                    ),
+                  ),
+                  InkIconButton(
+                    icon: Icons.rotate_right,
+                    semanticLabel: 'Turn the plan a quarter right',
+                    onTap: () => _setRot((_rot + 90) % 360),
+                  ),
+                ],
               ),
             ],
           ),

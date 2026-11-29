@@ -207,9 +207,13 @@ class _DirectionCalculatorScreenState extends State<DirectionCalculatorScreen> {
   }
 
   List<Widget> _typed() {
-    final d = double.tryParse(_deg.text.trim());
+    final t = _deg.text.trim();
+    final d = double.tryParse(t);
     final valid = d != null && d >= 0 && d < 360;
     final r = valid ? facingFromDegrees(d) : null;
+    final error = t.isEmpty || valid
+        ? null
+        : (d == null ? 'Type a number, for example 142.' : 'Use 0 to 359. 360 is north again, so type 0.');
     return [
       FieldBlock(
         label: 'Bearing in degrees (0 = north, 90 = east)',
@@ -218,6 +222,7 @@ class _DirectionCalculatorScreenState extends State<DirectionCalculatorScreen> {
           controller: _deg,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: InkText.body(size: 15),
+          decoration: InputDecoration(errorText: error),
           onChanged: (_) => setState(() {}),
         ),
       ),

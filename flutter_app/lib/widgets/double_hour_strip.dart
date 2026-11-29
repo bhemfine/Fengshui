@@ -39,8 +39,10 @@ class _DoubleHourStripState extends State<DoubleHourStrip> {
 
   @override
   Widget build(BuildContext context) {
+    // Grows with the phone's text size instead of clipping at large text.
+    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
     return SizedBox(
-      height: 112,
+      height: 112 * scale,
       child: ListView.separated(
         controller: _ctrl,
         scrollDirection: Axis.horizontal,
@@ -56,7 +58,7 @@ class _DoubleHourStripState extends State<DoubleHourStrip> {
               width: _w,
               padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
               decoration: BoxDecoration(
-                color: const Color(0xB30E1430),
+                color: AppColors.field.withValues(alpha: 0.7),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: now ? AppColors.gold2 : AppColors.goldDim),
                 boxShadow: now ? [BoxShadow(color: AppColors.gold2.withValues(alpha: 0.28), spreadRadius: 2)] : null,
@@ -68,7 +70,10 @@ class _DoubleHourStripState extends State<DoubleHourStrip> {
                     Text(h.chinese,
                         style: InkText.display(size: 22, color: h.isGood ? AppColors.good : AppColors.ivory, height: 1.1)),
                     Text(h.english, style: InkText.body(size: 12, color: AppColors.ivory2, height: 1.3)),
-                    Text(h.range, style: InkText.body(size: 11, color: AppColors.ivory2, height: 1.3)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(h.range, maxLines: 1, style: InkText.body(size: 12, color: AppColors.ivory2, height: 1.3)),
+                    ),
                     const SizedBox(height: 3),
                     Container(
                       width: 6,

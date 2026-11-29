@@ -99,7 +99,7 @@ Future<bool> confirmHouseDelete(BuildContext context, String name) async {
           label: 'Keep it',
           onPressed: () => Navigator.of(ctx).pop(false),
         ),
-        MidnightButton(
+        DangerButton(
           label: 'Delete',
           expand: false,
           onPressed: () => Navigator.of(ctx).pop(true),

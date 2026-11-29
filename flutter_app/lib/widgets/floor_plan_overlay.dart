@@ -114,7 +114,7 @@ class FloorPlanOverlay extends StatelessWidget {
                   : (d == oppositeDirection[facing] ? 'Sitting' : ''),
               style: InkText.small.copyWith(
                 color: AppColors.ivory2,
-                fontSize: 10,
+                fontSize: 12,
               ),
             ),
             Text(

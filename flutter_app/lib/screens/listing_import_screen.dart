@@ -425,6 +425,7 @@ class _ListingImportScreenState extends State<ListingImportScreen> {
           minLines: 1,
           maxLines: 3,
           decoration: const InputDecoration(
+            labelText: 'Listing link',
             hintText: 'https://www.propertyguru.com.sg/l/…',
           ),
           onSubmitted: (_) => _read(),

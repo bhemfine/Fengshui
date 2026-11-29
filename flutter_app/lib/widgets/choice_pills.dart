@@ -53,20 +53,23 @@ class InkPill extends StatelessWidget {
       selected: selected,
       child: Material(
         color: selected ? accent.withValues(alpha: 0.16) : AppColors.field,
-        shape: StadiumBorder(side: BorderSide(color: selected ? accent : AppColors.goldDim)),
+        shape: StadiumBorder(side: BorderSide(color: selected ? accent : AppColors.goldEdge)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-              child: Text(label,
+              child: Center(
+                widthFactor: 1,
+                child: Text(label,
                   textAlign: TextAlign.center,
                   style: InkText.body(
                       size: 15,
                       color: selected ? AppColors.ivory : AppColors.ivory2,
                       weight: selected ? FontWeight.w600 : FontWeight.w400)),
+              ),
             ),
           ),
         ),
@@ -102,11 +105,18 @@ class FieldBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: InkText.body(size: 15, color: AppColors.ivory2)),
-          if (hint != null) Text(hint!, style: InkText.caption),
-          const SizedBox(height: 8),
-          child,
-        ]),
+        // The label names the whole group, so TalkBack says "Completion year,
+        // edit box" instead of a bare "edit box"; controls inside stay separate.
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          label: hint == null ? label : '$label. $hint',
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ExcludeSemantics(child: Text(label, style: InkText.body(size: 15, color: AppColors.ivory2))),
+            if (hint != null) ExcludeSemantics(child: Text(hint!, style: InkText.caption)),
+            const SizedBox(height: 8),
+            child,
+          ]),
+        ),
       );
 }

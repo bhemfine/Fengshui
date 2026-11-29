@@ -9,7 +9,7 @@ CustomTransitionPage<void> fadeRisePage({required GoRouterState state, required 
     key: state.pageKey,
     child: child,
     transitionDuration: Motion.screenEnter,
-    reverseTransitionDuration: Motion.screenEnter,
+    reverseTransitionDuration: Motion.screenExit,
     transitionsBuilder: (context, animation, secondary, child) {
       if (reduceMotion(context)) return child;
       final a = CurvedAnimation(parent: animation, curve: Curves.easeOut);

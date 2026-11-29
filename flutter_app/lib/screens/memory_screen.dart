@@ -308,7 +308,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                 style: InkText.body(),
               ),
               const SizedBox(height: 12),
-              MidnightButton(key: const Key('forget-confirm'), label: 'Forget everything', onPressed: () => Navigator.of(ctx).pop(true)),
+              DangerButton(key: const Key('forget-confirm'), label: 'Forget everything', onPressed: () => Navigator.of(ctx).pop(true)),
               const SizedBox(height: 8),
               GhostButton(label: 'Cancel', onPressed: () => Navigator.of(ctx).pop(false)),
             ],
@@ -363,6 +363,18 @@ class _MemoryScreenState extends State<MemoryScreen> {
             onPressed: () async {
               await _store.deleteNote(m.id);
               await _load();
+              if (!mounted) return;
+              showUndoSnack(context, 'Note deleted.', () async {
+                await _store.insertNote(
+                  section: m.section,
+                  subject: m.subject,
+                  text: m.text,
+                  pinned: m.pinned,
+                  source: m.source,
+                  at: m.createdAt,
+                );
+                await _load();
+              });
             },
           ),
         ],
@@ -436,8 +448,14 @@ class _MemoryScreenState extends State<MemoryScreen> {
                   tooltip: 'Clear summary',
                   icon: const Icon(Icons.delete_outline, color: AppColors.care, size: 20),
                   onPressed: () async {
+                    final before = await _book.summary();
                     await _book.setSummary('');
                     await _load();
+                    if (!mounted) return;
+                    showUndoSnack(context, 'Summary cleared.', () async {
+                      await _book.setSummary(before);
+                      await _load();
+                    });
                   },
                 ),
               ],

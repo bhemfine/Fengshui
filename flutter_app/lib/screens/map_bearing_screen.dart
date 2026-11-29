@@ -168,7 +168,11 @@ class _MapBearingScreenState extends State<MapBearingScreen> {
             ? '2. Now tap a point straight out from the opening, the way it looks out.'
             : 'Tap again to adjust the direction, or start again.';
 
-    return Scaffold(
+    // A full-screen map tool: text grows up to 1.3x here so the map itself
+    // keeps enough room on a small phone.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: Scaffold(
       backgroundColor: AppColors.ink,
       body: SafeArea(
         child: Column(children: [
@@ -307,6 +311,7 @@ class _MapBearingScreenState extends State<MapBearingScreen> {
           ),
         ]),
       ),
+    ),
     );
   }
 }

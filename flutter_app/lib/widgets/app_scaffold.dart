@@ -46,8 +46,8 @@ class InkstoneScaffold extends StatelessWidget {
         if (hasBar)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-            child: SizedBox(
-              height: 44,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: Row(
                 children: [
                   if (showBack) ...[
@@ -56,7 +56,7 @@ class InkstoneScaffold extends StatelessWidget {
                       semanticLabel: 'Back',
                       onTap: () => context.canPop() ? context.pop() : context.go(fallbackRoute),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 4),
                   ],
                   Expanded(
                     child: Text(title ?? '',
@@ -75,7 +75,10 @@ class InkstoneScaffold extends StatelessWidget {
             children: children,
           ),
         ),
-        if (stickyCta != null) StickyCta(note: stickyNote, child: stickyCta!),
+        // While typing, the keyboard and a tall footer would leave almost no
+        // room for the form, so the footer steps aside until the keyboard closes.
+        if (stickyCta != null && MediaQuery.viewInsetsOf(context).bottom == 0)
+          StickyCta(note: stickyNote, child: stickyCta!),
       ],
     );
     return Scaffold(
@@ -97,19 +100,49 @@ class InkIconButton extends StatelessWidget {
   final String? semanticLabel;
 
   @override
-  Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: semanticLabel,
-        child: Material(
-          color: const Color(0xCC121836),
-          shape: const CircleBorder(side: BorderSide(color: AppColors.goldDim)),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: SizedBox(width: 40, height: 40, child: Icon(icon, color: AppColors.ivory, size: 22)),
+  Widget build(BuildContext context) {
+    // 40dp circle, 48dp touch target around it (Android minimum).
+    final button = Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: semanticLabel,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: Material(
+              color: AppColors.iconFill,
+              shape: const CircleBorder(side: BorderSide(color: AppColors.goldEdge)),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onTap,
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: Icon(icon, color: onTap == null ? AppColors.hint : AppColors.ivory, size: 22),
+                ),
+              ),
+            ),
           ),
         ),
-      );
+      ),
+    );
+    return semanticLabel == null ? button : Tooltip(message: semanticLabel!, excludeFromSemantics: true, child: button);
+  }
+}
+
+/// Snack with an Undo action, for single deletes (longer, so there is time to tap it).
+void showUndoSnack(BuildContext context, String text, VoidCallback onUndo) {
+  final m = ScaffoldMessenger.of(context);
+  m.clearSnackBars();
+  m.showSnackBar(SnackBar(
+    content: Text(text),
+    duration: const Duration(seconds: 6),
+    action: SnackBarAction(label: 'Undo', textColor: AppColors.ink, onPressed: onUndo),
+  ));
 }
 
 /// Snack helper: goldHi bar; clears any previous one.

@@ -680,7 +680,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
             maxLength: 1000,
             textInputAction: TextInputAction.newline,
             style: InkText.body(size: 15.5),
-            decoration: const InputDecoration(hintText: 'Ask a question', counterText: ''),
+            decoration: const InputDecoration(hintText: 'Ask a question', counterText: '', semanticCounterText: ''),
           ),
         ),
         const SizedBox(width: 8),
