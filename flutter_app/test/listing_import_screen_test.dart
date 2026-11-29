@@ -53,7 +53,7 @@ void main() {
     expect(find.textContaining('PropertyGuru listing 500236540'), findsOneWidget);
   });
 
-  testWidgets('use in quick check pre-fills the home but never the facing', (tester) async {
+  testWidgets('a listing opens Read my home pre-filled, but never sets the facing', (tester) async {
     await _open(tester, Routes.listingImport,
         extra: const ListingImportArgs(
             text: 'https://www.propertyguru.com.sg/listing/hdb-for-sale-210-boon-lay-place-500248942'));
@@ -63,16 +63,20 @@ void main() {
     await tester.enterText(find.byKey(const Key('li-postal')), '640210');
     await tester.enterText(find.byKey(const Key('li-year')), '1977');
     await tester.pump();
+    expect(find.text('Read this home'), findsOneWidget);
     await tester.tap(find.byKey(const Key('li-use')));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump(const Duration(seconds: 2));
-    final qc = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(find.byKey(const Key('qc-postal')), 200, scrollable: qc);
-    expect(tester.widget<TextField>(find.byKey(const Key('qc-year'))).controller!.text, '1977');
-    expect(tester.widget<TextField>(find.byKey(const Key('qc-postal'))).controller!.text, '640210');
-    expect(tester.widget<TextField>(find.byKey(const Key('qc-address'))).controller!.text, '210 Boon Lay Place');
-    expect(find.textContaining('Filled in from PropertyGuru listing 500248942'), findsOneWidget);
-    // Facing is not chosen: the result button stays disabled until the user picks.
-    expect(find.text('Answer each step to see the result'), findsOneWidget);
+    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(tester.widget<TextField>(find.byKey(const Key('rh-year'))).controller!.text, '1977');
+    expect(tester.widget<TextField>(find.byKey(const Key('rh-address'))).controller!.text, '210 Boon Lay Place');
+    expect(find.textContaining('PropertyGuru listing 500248942'), findsOneWidget);
+    // Through to the facing step: nothing is pre-selected there.
+    await tester.tap(find.byKey(const Key('rh-next')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('rh-next')));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Which way does it face?'), findsOneWidget);
+    expect(find.text('Not set yet'), findsOneWidget);
   });
 }

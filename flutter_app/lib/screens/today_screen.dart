@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:inkstone_engine/inkstone_engine.dart' as eng;
 import 'package:inkstone/ai/ai_settings.dart';
 import 'package:inkstone/data/content_repo.dart';
+import 'package:inkstone/data/current_home.dart';
 import 'package:inkstone/data/household.dart';
 import 'package:inkstone/data/sample_data.dart' show DoubleHour;
 import 'package:inkstone/data/your_year.dart';
@@ -118,6 +119,20 @@ class TodayScreen extends StatelessWidget {
                         style: InkText.body(size: 15, color: AppColors.care)),
                   ),
               ]),
+            ),
+            ValueListenableBuilder<CurrentHome>(
+              valueListenable: currentHome,
+              builder: (context, home, _) => InkstoneCard(
+                key: const Key('today-home'),
+                title: home.example ? 'Read my home' : 'Your home',
+                onTap: () => home.example ? context.push(Routes.readHome) : context.go(Routes.homeHub),
+                child: Text(
+                  home.example
+                      ? 'Which way it faces, who it suits, and the Flying Stars in each room. Four short steps.'
+                      : '${home.label}: faces ${home.facing.label}, Period ${home.period}. Tap to open.',
+                  style: InkText.body(height: 1.45),
+                ),
+              ),
             ),
             InkstoneCard(
               key: const Key('today-year'),

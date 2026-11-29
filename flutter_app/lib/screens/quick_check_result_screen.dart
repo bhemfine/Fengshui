@@ -106,7 +106,7 @@ class QuickCheckResultScreen extends StatelessWidget {
         ),
         for (final m in methodsToRead(q.method))
           if (q.facings[m] != null)
-            _FacingCard(
+            FacingFitCard(
               methodLabel: facingMethodLabel[m]!,
               reading: facingFromDegrees(q.facings[m]!),
               people: people,
@@ -120,7 +120,7 @@ class QuickCheckResultScreen extends StatelessWidget {
             ),
           ),
         const SectionHeader(title: 'Each person'),
-        for (final (p, k) in people) _PersonCard(person: p, kua: k),
+        for (final (p, k) in people) PersonKuaCard(person: p, kua: k),
         if (shared != null)
           InkstoneCard(
             title: 'Shared good directions',
@@ -173,8 +173,8 @@ class QuickCheckResultScreen extends StatelessWidget {
   }
 }
 
-class _FacingCard extends StatelessWidget {
-  const _FacingCard({
+class FacingFitCard extends StatelessWidget {
+  const FacingFitCard({
     required this.methodLabel,
     required this.reading,
     required this.people,
@@ -245,8 +245,8 @@ class _FacingCard extends StatelessWidget {
   }
 }
 
-class _PersonCard extends StatelessWidget {
-  const _PersonCard({required this.person, required this.kua});
+class PersonKuaCard extends StatelessWidget {
+  const PersonKuaCard({required this.person, required this.kua});
   final KuaPerson person;
   final KuaResult kua;
 

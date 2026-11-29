@@ -12,6 +12,23 @@ const facingMethodLabel = {
   FacingMethod.unsure: 'Not sure, show both',
 };
 
+/// Why the user is reading this home. Context only: feng shui follows the
+/// people who live and sleep there, not whose name is on the deed.
+enum Tenure { buying, renting, staying }
+
+const tenureLabel = {
+  Tenure.buying: 'Buying',
+  Tenure.renting: 'Renting',
+  Tenure.staying: 'Living here now',
+};
+
+Tenure? _tenureFrom(Object? v) {
+  for (final t in Tenure.values) {
+    if (t.name == v) return t;
+  }
+  return null;
+}
+
 /// Route extra when opening a quick-check result, optionally to update a draft.
 class QuickCheckResultArgs {
   const QuickCheckResultArgs({required this.input, this.recordId});
@@ -32,6 +49,7 @@ class QuickCheckInput {
     required this.people,
     this.example = false,
     this.home,
+    this.tenure,
   });
 
   final PropertyType type;
@@ -49,6 +67,9 @@ class QuickCheckInput {
   /// Address details typed in or imported from a listing. Saved with the current home when the result is applied.
   final HomeDetails? home;
 
+  /// Buying, renting or living there (context only).
+  final Tenure? tenure;
+
   PeriodResult get period => beforeLiChun == null
       ? periodForCompletion(completionYear)
       : periodForCompletion(completionYear, month: beforeLiChun! ? 1 : 3);
@@ -62,6 +83,7 @@ class QuickCheckInput {
     'people': [for (final p in people) p.toJson()],
     'example': example,
     'home': home?.toJson(),
+    'tenure': tenure?.name,
   };
 
   factory QuickCheckInput.fromJson(Map<String, Object?> m) {
@@ -107,6 +129,7 @@ class QuickCheckInput {
       people: people,
       example: m['example'] == true,
       home: home,
+      tenure: _tenureFrom(m['tenure']),
     );
   }
 }
@@ -198,6 +221,10 @@ class QuickCheckPrefill {
     this.method,
     this.facings = const {},
     this.picked = const [],
+    this.extraPeople = const [],
+    this.tenure,
+    this.step,
+    this.planRotationDeg,
   });
   final PropertyType? type;
   final int? completionYear;
@@ -212,6 +239,14 @@ class QuickCheckPrefill {
   final Map<FacingMethod, double> facings;
   final List<int> picked;
 
+  /// People added for this home only (Read my home), beyond the household.
+  final List<KuaPerson> extraPeople;
+  final Tenure? tenure;
+
+  /// Read my home: the step to resume at (0 to 3).
+  final int? step;
+  final double? planRotationDeg;
+
   Map<String, Object?> toJson() => {
     'type': type?.name,
     'completionYear': completionYear,
@@ -223,6 +258,10 @@ class QuickCheckPrefill {
     'method': method?.name,
     'facings': {for (final e in facings.entries) e.key.name: e.value},
     'picked': picked,
+    'extraPeople': [for (final x in extraPeople) x.toJson()],
+    'tenure': tenure?.name,
+    'step': step,
+    'planRotationDeg': planRotationDeg,
   };
 
   factory QuickCheckPrefill.fromJson(Map<String, Object?> m) {
@@ -268,6 +307,14 @@ class QuickCheckPrefill {
       method: method,
       facings: facings,
       picked: picked,
+      extraPeople: [
+        if (m['extraPeople'] is List)
+          for (final x in m['extraPeople'] as List)
+            if (x is Map) KuaPerson.fromJson(Map<String, Object?>.from(x)),
+      ],
+      tenure: _tenureFrom(m['tenure']),
+      step: (m['step'] as num?)?.toInt(),
+      planRotationDeg: (m['planRotationDeg'] as num?)?.toDouble(),
     );
   }
 }

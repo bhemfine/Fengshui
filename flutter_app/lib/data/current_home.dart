@@ -231,7 +231,7 @@ List<String> yearAfflictionsHits(Direction d, int year) {
 
 /// A [CurrentHome] from a finished quick check. With two facings ("not sure"),
 /// the main door reading is used.
-CurrentHome currentHomeFromQuickCheck(QuickCheckInput q) {
+CurrentHome currentHomeFromQuickCheck(QuickCheckInput q, {double planRotationDeg = 0}) {
   // A damaged saved record could have no facing at all; do not crash on it.
   final deg = q.facings[FacingMethod.mainDoor] ?? q.facings.values.firstOrNull ?? exampleHome.facingDegrees;
   return CurrentHome(
@@ -247,6 +247,7 @@ CurrentHome currentHomeFromQuickCheck(QuickCheckInput q) {
     floor: q.home?.floor,
     unit: q.home?.unit,
     type: q.type,
+    planRotationDeg: planRotationDeg,
   );
 }
 

@@ -438,7 +438,7 @@ class _QuickCheckScreenState extends State<QuickCheckScreen> {
                 context: context,
                 isScrollControlled: true,
                 backgroundColor: AppColors.ink2,
-                builder: (_) => const _QuickEntrySheet(),
+                builder: (_) => const QuickEntrySheet(),
               );
               if (p != null && mounted) setState(() => _quick.add(p));
             },
@@ -614,13 +614,16 @@ class _FacingPickerState extends State<_FacingPicker> {
   }
 }
 
-class _QuickEntrySheet extends StatefulWidget {
-  const _QuickEntrySheet();
+/// Name, birth date and gender for someone not in the household. Used for
+/// one check or one home only.
+class QuickEntrySheet extends StatefulWidget {
+  const QuickEntrySheet({super.key, this.note = 'Used for this check only. Not saved.'});
+  final String note;
   @override
-  State<_QuickEntrySheet> createState() => _QuickEntrySheetState();
+  State<QuickEntrySheet> createState() => QuickEntrySheetState();
 }
 
-class _QuickEntrySheetState extends State<_QuickEntrySheet> {
+class QuickEntrySheetState extends State<QuickEntrySheet> {
   final _name = TextEditingController();
   DateTime? _date;
   Gender? _gender;
@@ -646,7 +649,7 @@ class _QuickEntrySheetState extends State<_QuickEntrySheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('Quick entry', style: InkText.h2),
-          Text('Used for this check only. Not saved.', style: InkText.small),
+          Text(widget.note, style: InkText.small),
           FieldBlock(
             label: 'Name or nickname (optional)',
             child: TextField(controller: _name, style: InkText.body(size: 15)),
