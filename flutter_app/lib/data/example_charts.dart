@@ -8,7 +8,7 @@ class PersonChart {
   PersonChart(this.person)
     : chart = eng.computeBazi(
         birthLocal: person.birth,
-        utcOffsetHours: 8,
+        utcOffsetHours: eng.singaporeUtcOffsetHours(person.birth),
         hourKnown: person.timeKnown,
       );
 

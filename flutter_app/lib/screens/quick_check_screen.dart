@@ -558,7 +558,7 @@ class _FacingPickerState extends State<_FacingPicker> {
                 final d = await context.push<double>(
                   Routes.directionCalculator,
                 );
-                if (d != null) widget.onChanged(d);
+                if (d != null && context.mounted) widget.onChanged(d);
               },
             ),
             if (widget.mapCenter != null) ...[
@@ -577,7 +577,7 @@ class _FacingPickerState extends State<_FacingPicker> {
                       facingHint: widget.hint,
                     ),
                   );
-                  if (d != null) widget.onChanged(d);
+                  if (d != null && context.mounted) widget.onChanged(d);
                 },
               ),
             ],

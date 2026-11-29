@@ -25,7 +25,7 @@ class MonthlyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = now ?? DateTime.now();
     final me = mainUser;
-    final chart = eng.computeBazi(birthLocal: me.birth, utcOffsetHours: 8, hourKnown: me.timeKnown);
+    final chart = eng.computeBazi(birthLocal: me.birth, utcOffsetHours: eng.singaporeUtcOffsetHours(me.birth), hourKnown: me.timeKnown);
     final days = DateTime(n.year, n.month + 1, 0).day;
     final blanks = DateTime(n.year, n.month, 1).weekday % 7; // Sunday-start grid
     final scores = [for (var d = 1; d <= days; d++) eng.dailyScore(chart, DateTime(n.year, n.month, d))];
@@ -66,7 +66,7 @@ class MonthlyScreen extends StatelessWidget {
 
     return InkstoneScaffold(
       children: [
-        _Seg(selected: 1, onDay: () => context.go(Routes.today), onYear: () => context.go(Routes.yearly)),
+        _Seg(selected: 1, onDay: () => context.go(Routes.today), onYear: () => context.replace(Routes.yearly)),
         const SizedBox(height: 10),
         ScreenTitle(title: monthName, subtitle: 'for ${shortName(me)} · day scores from your chart'),
         const SizedBox(height: 4),

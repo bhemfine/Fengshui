@@ -37,6 +37,7 @@ import 'data/house_records.dart';
 import 'data/onboarding.dart';
 import 'data/quick_check.dart';
 import 'widgets/bottom_nav.dart';
+import 'widgets/live_refresh.dart';
 import 'widgets/transitions.dart';
 
 /// Route path constants.
@@ -93,15 +94,20 @@ final GoRouter appRouter = GoRouter(
   routes: [
     _r(Routes.welcome, const WelcomeScreen()),
     _r(Routes.birth, const BirthScreen()),
+    // The assistant and its settings open full screen above whichever tab
+    // opened them, so back returns there and the bottom nav does not jump to Me.
+    _r(Routes.aiSettings, const AiSettingsScreen()),
+    _r(Routes.assistant, const AssistantScreen()),
+    _r(Routes.memories, const MemoryScreen()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
           InkShell(navigationShell: navigationShell),
       branches: [
         StatefulShellBranch(
           routes: [
-            _r(Routes.today, const TodayScreen()),
-            _r(Routes.monthly, const MonthlyScreen()),
-            _r(Routes.yearly, const YearlyScreen()),
+            _r(Routes.today, const LiveRefresh(child: TodayScreen())),
+            _r(Routes.monthly, const LiveRefresh(child: MonthlyScreen())),
+            _r(Routes.yearly, const LiveRefresh(child: YearlyScreen())),
           ],
         ),
         StatefulShellBranch(
@@ -176,11 +182,11 @@ final GoRouter appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            _r(Routes.readings, const ReadingsScreen()),
+            _r(Routes.readings, const LiveRefresh(child: ReadingsScreen())),
             _r(Routes.tarot, const TarotScreen()),
             _r(Routes.palm, const PalmScreen()),
-            _r(Routes.bazi, const BaziScreen()),
-            _r(Routes.compatibility, const CompatibilityScreen()),
+            _r(Routes.bazi, const LiveRefresh(child: BaziScreen())),
+            _r(Routes.compatibility, const LiveRefresh(child: CompatibilityScreen())),
           ],
         ),
         StatefulShellBranch(
@@ -212,9 +218,6 @@ final GoRouter appRouter = GoRouter(
           routes: [
             _r(Routes.profile, const ProfileScreen()),
             _r(Routes.paywall, const PaywallScreen()),
-            _r(Routes.aiSettings, const AiSettingsScreen()),
-            _r(Routes.assistant, const AssistantScreen()),
-            _r(Routes.memories, const MemoryScreen()),
           ],
         ),
       ],

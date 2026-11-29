@@ -107,7 +107,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
 
   Future<void> _loadModels({bool quiet = false}) async {
     final cfg = await _config();
-    if (cfg == null) return;
+    if (cfg == null || !mounted) return;
     setState(() => _busy = true);
     try {
       final list = await aiClientFactory(cfg).listModels();
@@ -125,7 +125,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
 
   Future<void> _test() async {
     final cfg = await _config();
-    if (cfg == null) return;
+    if (cfg == null || !mounted) return;
     setState(() {
       _busy = true;
       _status = 'Testing…';
@@ -361,7 +361,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                   onChanged: (v) => AutoRemember.set(v),
                 ),
               ),
-              LinkButton(key: const Key('ai-open-notebook'), label: 'Open What I remember', center: false, onPressed: () => context.go(Routes.memories)),
+              LinkButton(key: const Key('ai-open-notebook'), label: 'Open What I remember', center: false, onPressed: () => context.push(Routes.memories)),
             ],
           ),
         ),
@@ -380,7 +380,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
         LinkButton(
           key: const Key('ai-open-assistant'),
           label: 'Open Ask the Oracle',
-          onPressed: () => context.go(Routes.assistant),
+          onPressed: () => context.push(Routes.assistant),
         ),
       ],
     );

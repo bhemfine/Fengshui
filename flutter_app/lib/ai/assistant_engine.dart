@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:inkstone_engine/inkstone_engine.dart' as eng;
@@ -116,7 +117,7 @@ FactPack buildFactPack(String question, AssistantInputs i) {
   final charts = <KuaPerson, eng.BaziChart>{};
   eng.BaziChart chartOf(KuaPerson p) => charts[p] ??= eng.computeBazi(
     birthLocal: p.birth,
-    utcOffsetHours: 8,
+    utcOffsetHours: eng.singaporeUtcOffsetHours(p.birth),
     hourKnown: p.timeKnown,
   );
   buf.writeln('\n## People in this household');
@@ -352,7 +353,15 @@ class AssistantReply {
 /// Lets the screen stop a running answer.
 class CancelToken {
   bool cancelled = false;
-  void cancel() => cancelled = true;
+  final _done = Completer<void>();
+
+  /// Completes when [cancel] is called.
+  Future<void> get whenCancelled => _done.future;
+
+  void cancel() {
+    cancelled = true;
+    if (!_done.isCompleted) _done.complete();
+  }
 }
 
 /// One conversation: facts first, then the model, then save.
@@ -391,10 +400,30 @@ class AssistantSession {
     ]);
 
     final raw = StringBuffer();
-    await for (final piece in client.chat(system: system, messages: turns)) {
-      raw.write(piece);
-      onPartial?.call(raw.toString().trim());
-      if (cancel?.cancelled == true) break;
+    // Stop must work at once, even while the provider has not sent a first
+    // byte yet (a local model still loading): wait for the stream OR Stop,
+    // whichever comes first, and drop the stream on Stop.
+    final finished = Completer<void>();
+    final sub = client.chat(system: system, messages: turns).listen(
+      (piece) {
+        if (cancel?.cancelled == true) return;
+        raw.write(piece);
+        onPartial?.call(raw.toString().trim());
+      },
+      onError: (Object e, StackTrace st) {
+        if (!finished.isCompleted) finished.completeError(e, st);
+      },
+      onDone: () {
+        if (!finished.isCompleted) finished.complete();
+      },
+      cancelOnError: true,
+    );
+    await Future.any([finished.future, if (cancel != null) cancel.whenCancelled]);
+    if (cancel?.cancelled == true && !finished.isCompleted) {
+      // Not awaited: a generator stuck on a network wait only finishes its
+      // cancel when that wait ends.
+      unawaited(sub.cancel());
+      finished.future.ignore();
     }
     final stopped = cancel?.cancelled == true;
     if (stopped && raw.isEmpty) {

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'ai/ai_settings.dart';
+import 'ai/notebook_keeper.dart';
 import 'app.dart';
 import 'data/crash_log.dart';
 import 'data/current_home.dart';
@@ -26,5 +27,10 @@ Future<void> main() async {
   await bootstrapHouseRecords();
   await bootstrapOnboarding();
   await AiSettingsStore.instance.load();
+  // The "Remember automatically" switch must be read before any chat runs,
+  // or a user who turned it off would have notes taken after a restart.
+  try {
+    await AutoRemember.load();
+  } catch (_) {}
   runApp(const InkstoneApp());
 }

@@ -39,7 +39,7 @@ class TodayScreen extends StatelessWidget {
         final content = snap.data;
         final day = DateTime(n.year, n.month, n.day);
         final alm = eng.computeAlmanac(day);
-        final chart = eng.computeBazi(birthLocal: me.birth, utcOffsetHours: 8, hourKnown: me.timeKnown);
+        final chart = eng.computeBazi(birthLocal: me.birth, utcOffsetHours: eng.singaporeUtcOffsetHours(me.birth), hourKnown: me.timeKnown);
         final score = eng.dailyScore(chart, day);
         final year = currentSolarYear(n);
         final yy = YourYear.compute(me, year, content);
@@ -90,7 +90,7 @@ class TodayScreen extends StatelessWidget {
                         key: const Key('today-ask'),
                         icon: Icons.chat_bubble_outline,
                         semanticLabel: 'Ask the Oracle',
-                        onTap: () => context.go(Routes.assistant),
+                        onTap: () => context.push(Routes.assistant),
                       )
                     : const SizedBox.shrink(),
               ),
@@ -122,7 +122,7 @@ class TodayScreen extends StatelessWidget {
             InkstoneCard(
               key: const Key('today-year'),
               title: 'Your year · ${yy.zodiac.name} ${yy.zodiac.pillar.chinese}',
-              onTap: () => context.go(Routes.yearly),
+              onTap: () => context.push(Routes.yearly),
               child: Text(
                 '$year ${yy.taiSui.yearPillar.chinese}: ${yy.taiSui.chineseLabel} (${yy.taiSui.englishLabel}). '
                 'Lucky colours ${yy.lucky.luckyColours.take(3).join(', ')}. Tap for the full year.',
@@ -141,8 +141,8 @@ class TodayScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             ButtonRow(
-              first: MidnightButton(label: 'See this month', onPressed: () => context.go(Routes.monthly)),
-              second: GhostButton(label: 'See this year', onPressed: () => context.go(Routes.yearly)),
+              first: MidnightButton(label: 'See this month', onPressed: () => context.push(Routes.monthly)),
+              second: GhostButton(label: 'See this year', onPressed: () => context.push(Routes.yearly)),
             ),
             InkstoneCard(
               title: 'Double hours',

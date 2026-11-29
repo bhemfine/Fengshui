@@ -96,7 +96,7 @@ ZodiacYear zodiacForSolarYear(int solarYear) =>
     ZodiacYear(solarYear: solarYear, pillar: yearPillarFor(solarYear));
 
 /// Zodiac year for a wall-clock birth (switches at Li Chun, like BaZi and Kua).
-ZodiacYear zodiacForBirth(DateTime birthLocal, {double utcOffsetHours = 8.0}) =>
+ZodiacYear zodiacForBirth(DateTime birthLocal, {double? utcOffsetHours}) =>
     zodiacForSolarYear(solarYearForBirth(birthLocal, utcOffsetHours: utcOffsetHours));
 
 /// Relations between a birth-year branch and the year's Tai Sui (太岁) branch.

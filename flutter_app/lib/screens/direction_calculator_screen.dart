@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkstone_engine/inkstone_engine.dart';
 import 'package:sensors_plus/sensors_plus.dart';
@@ -35,7 +36,16 @@ class _DirectionCalculatorScreenState extends State<DirectionCalculatorScreen> {
   final List<double> _readings = [];
 
   @override
+  void initState() {
+    super.initState();
+    // The heading is worked out from the phone's own axes, so it is only right
+    // when the top of the screen points where the user looks: keep portrait here.
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
+
+  @override
   void dispose() {
+    SystemChrome.setPreferredOrientations(const []);
     _sensorWait?.cancel();
     _stop();
     _deg.dispose();

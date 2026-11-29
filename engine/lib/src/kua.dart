@@ -1,4 +1,5 @@
 import 'models.dart';
+import 'sg_time.dart';
 import 'solar_terms.dart';
 
 /// Kua number (命卦 Ming Gua) for a Li Chun-adjusted (solar) year.
@@ -68,8 +69,9 @@ KuaResult kuaResultFor(int kua, {int adjustedYear = 0}) {
   );
 }
 
-/// Solar (Li Chun-adjusted) year for a wall-clock birth time at [utcOffsetHours].
-int solarYearForBirth(DateTime birthLocal, {double utcOffsetHours = 8.0}) {
+/// Solar (Li Chun-adjusted) year for a wall-clock birth time at [utcOffsetHours]
+/// (default: the Singapore clock of that date, see [singaporeUtcOffsetHours]).
+int solarYearForBirth(DateTime birthLocal, {double? utcOffsetHours}) {
   final wall = DateTime.utc(
     birthLocal.year,
     birthLocal.month,
@@ -77,7 +79,8 @@ int solarYearForBirth(DateTime birthLocal, {double utcOffsetHours = 8.0}) {
     birthLocal.hour,
     birthLocal.minute,
   );
-  final utc = wall.subtract(Duration(minutes: (utcOffsetHours * 60).round()));
+  final off = utcOffsetHours ?? singaporeUtcOffsetHours(wall);
+  final utc = wall.subtract(Duration(minutes: (off * 60).round()));
   return liChunYear(utc);
 }
 
@@ -85,7 +88,7 @@ int solarYearForBirth(DateTime birthLocal, {double utcOffsetHours = 8.0}) {
 ///
 /// If the birth time is unknown, pass noon; only births on Li Chun day itself
 /// can be affected, and the UI should say so.
-KuaResult computeKua(DateTime birthLocal, Gender gender, {double utcOffsetHours = 8.0}) {
+KuaResult computeKua(DateTime birthLocal, Gender gender, {double? utcOffsetHours}) {
   final y = solarYearForBirth(birthLocal, utcOffsetHours: utcOffsetHours);
   return kuaResultFor(kuaForYear(y, gender), adjustedYear: y);
 }

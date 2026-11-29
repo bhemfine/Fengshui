@@ -229,7 +229,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               LinkButton(
                 label: 'Edit birth details',
                 center: false,
-                onPressed: () => context.go(Routes.birth),
+                onPressed: () => context.push(Routes.birth),
               ),
             ],
           ),
@@ -247,7 +247,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     on
                         ? '${ai!.provider.label} · ${ai.model}'
                         : 'Add a Claude, OpenRouter or local AI key',
-                    () => context.go(Routes.aiSettings),
+                    () => context.push(Routes.aiSettings),
                   ),
                 ),
                 if (on)
@@ -256,7 +256,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: nav(
                       'Ask the Oracle',
                       'Chat about your year, home and cards',
-                      () => context.go(Routes.assistant),
+                      () => context.push(Routes.assistant),
                     ),
                   ),
               ],
@@ -271,12 +271,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
         nav(
           'Bookings',
           'Tue 24 Nov with Master Tan',
-          () => context.go(Routes.bookingConfirm),
+          () => context.push(Routes.bookingConfirm),
         ),
         nav(
           'Prescription',
           'View example prescription',
-          () => context.go(Routes.prescription),
+          () => context.push(Routes.prescription),
         ),
         InkstoneCard(
           child: Column(

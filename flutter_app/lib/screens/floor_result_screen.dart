@@ -97,7 +97,7 @@ class _FloorResultScreenState extends State<FloorResultScreen> {
               mainUser.birth.day,
               12,
             ),
-      utcOffsetHours: 8,
+      utcOffsetHours: singaporeUtcOffsetHours(mainUser.birth),
       hourKnown: mainUser.timeKnown,
     );
     final partnerChart = computeBazi(
@@ -109,7 +109,7 @@ class _FloorResultScreenState extends State<FloorResultScreen> {
               partner.birth.day,
               12,
             ),
-      utcOffsetHours: 8,
+      utcOffsetHours: singaporeUtcOffsetHours(partner.birth),
       hourKnown: partner.timeKnown,
     );
     return InkstoneScaffold(
@@ -142,7 +142,7 @@ class _FloorResultScreenState extends State<FloorResultScreen> {
         ButtonRow(
           first: MidnightButton(
             label: 'House check',
-            onPressed: () => context.go(Routes.houseCheck),
+            onPressed: () => context.push(Routes.houseCheck),
           ),
           second: GhostButton(
             label: 'Change plan',
@@ -321,7 +321,7 @@ class _FloorResultScreenState extends State<FloorResultScreen> {
           const SizedBox(height: 12),
           GhostButton(
             label: 'See optional remedies',
-            onPressed: () => context.go(Routes.shop),
+            onPressed: () => context.push(Routes.shop),
           ),
           if (!hasPhoto)
             LinkButton(

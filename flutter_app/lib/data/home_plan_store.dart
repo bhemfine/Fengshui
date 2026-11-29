@@ -50,7 +50,9 @@ class HomePlanStore {
     for (final f in d.listSync()) {
       f.deleteSync();
     }
-    final name = 'plan.${ext.toLowerCase()}';
+    // A new name each time: Flutter caches images by file path, so reusing
+    // "plan.jpg" would keep showing the old plan after a new one is picked.
+    final name = 'plan_${DateTime.now().millisecondsSinceEpoch}.${ext.toLowerCase()}';
     final f = File('${d.path}/$name')..writeAsBytesSync(bytes, flush: true);
     File('${d.path}/plan.json').writeAsStringSync(jsonEncode({'file': name, 'source': source, 'confirmed': confirmed}));
     return SavedPlan(file: f, source: source, confirmed: confirmed);

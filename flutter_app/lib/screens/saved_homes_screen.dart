@@ -30,7 +30,7 @@ class SavedHomesScreen extends StatelessWidget {
         ),
       );
     } else {
-      context.go(Routes.houseCheck);
+      context.push(Routes.houseCheck);
     }
   }
 

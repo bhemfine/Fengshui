@@ -58,6 +58,9 @@ class FakeAiClient implements AiClient {
   String summaryReply = '{"notes":[],"forget":[],"summary":"They asked about their year."}';
   Object? extractionError;
 
+  /// If set, note-taking requests wait on this (a slow provider).
+  Completer<void>? extractionHold;
+
   @override
   Future<List<AiModelInfo>> listModels() async => models;
 
@@ -77,6 +80,7 @@ class FakeAiClient implements AiClient {
       }
       lastExtractPrompt = messages.first.content;
       await Future<void>.value();
+      if (extractionHold != null) await extractionHold!.future;
       if (extractionError != null) throw extractionError!;
       yield endOfChat ? summaryReply : extractionReply;
       return;
@@ -219,6 +223,7 @@ class FakeAssistantStore extends AssistantStore {
 
   @override
   Future<void> forgetEverything() async {
+    markWiped();
     notes.clear();
     meta.clear();
     digested.clear();
