@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inkstone/ai/ai_settings.dart';
 import 'package:inkstone/data/crash_log.dart';
 import 'package:inkstone/data/household.dart';
 import 'package:inkstone/data/notifications.dart';
@@ -133,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text('Delete my data', style: InkText.h2),
               const SizedBox(height: 8),
               Text(
-                'This removes the home you saved (facing, address, floor), saved house results and drafts, checklist answers, the floor-plan photo, daily notification settings, any birth details you typed, and local crash reports from this phone. The profiles reset to Boon Eng and Jiahui. This cannot be undone.',
+                'This removes the home you saved (facing, address, floor), saved house results and drafts, checklist answers, the floor-plan photo, daily notification settings, any birth details you typed, your AI assistant settings and API keys, remembered notes and chats, and local crash reports from this phone. The profiles reset to Boon Eng and Jiahui. This cannot be undone.',
                 style: InkText.body(),
               ),
               const SizedBox(height: 12),
@@ -232,6 +233,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
+        ),
+        ValueListenableBuilder<AiSettings?>(
+          valueListenable: AiSettingsStore.instance.current,
+          builder: (context, ai, _) {
+            final on = ai?.configured ?? false;
+            return Column(
+              children: [
+                KeyedSubtree(
+                  key: const Key('me-ai-settings'),
+                  child: nav(
+                    'AI assistant',
+                    on
+                        ? '${ai!.provider.label} · ${ai.model}'
+                        : 'Add a Claude, OpenRouter or local AI key',
+                    () => context.go(Routes.aiSettings),
+                  ),
+                ),
+                if (on)
+                  KeyedSubtree(
+                    key: const Key('me-ask-inkstone'),
+                    child: nav(
+                      'Ask Inkstone',
+                      'Chat about your year, home and cards',
+                      () => context.go(Routes.assistant),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
         nav(
           'Family',

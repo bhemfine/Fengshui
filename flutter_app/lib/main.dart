@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'ai/ai_settings.dart';
 import 'app.dart';
 import 'data/crash_log.dart';
 import 'data/current_home.dart';
@@ -24,5 +25,6 @@ Future<void> main() async {
   await bootstrapHousehold();
   await bootstrapHouseRecords();
   await bootstrapOnboarding();
+  await AiSettingsStore.instance.load();
   runApp(const InkstoneApp());
 }

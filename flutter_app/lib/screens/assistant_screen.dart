@@ -1,0 +1,648 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:inkstone/ai/ai_client.dart';
+import 'package:inkstone/ai/ai_settings.dart';
+import 'package:inkstone/ai/assistant_engine.dart';
+import 'package:inkstone/ai/assistant_store.dart';
+import 'package:inkstone/data/content_repo.dart';
+import 'package:inkstone/data/current_home.dart';
+import 'package:inkstone/data/house_records.dart';
+import 'package:inkstone/data/household.dart';
+import 'package:inkstone/data/local_store.dart';
+import 'package:inkstone/data/tarot_catalog.dart';
+import 'package:inkstone/router.dart';
+import 'package:inkstone/theme/colors.dart';
+import 'package:inkstone/theme/typography.dart';
+import 'package:inkstone/widgets/widgets.dart';
+import 'package:share_plus/share_plus.dart';
+
+const assistantNoticeKey = 'ai.notice_ack.v1';
+
+const _suggestions = [
+  'What does next year look like for me?',
+  'Which direction should our bed face?',
+  'Is today a good day to sign something?',
+  'Draw a tarot card about my week',
+];
+
+class _Msg {
+  _Msg({required this.id, required this.role, required this.body, this.sources = const [], this.reported = false});
+  final int id;
+  final String role;
+  final String body;
+  final List<String> sources;
+  bool reported;
+}
+
+/// Ask Inkstone: chat that uses the app's own engines first, then the AI the
+/// user configured. History and memory stay on this phone.
+class AssistantScreen extends StatefulWidget {
+  const AssistantScreen({super.key, this.store, this.inputs});
+
+  /// Tests inject an in-memory store and fixed inputs.
+  final AssistantStore? store;
+  final Future<AssistantInputs> Function()? inputs;
+
+  @override
+  State<AssistantScreen> createState() => _AssistantScreenState();
+}
+
+class _AssistantScreenState extends State<AssistantScreen> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  final List<_Msg> _msgs = [];
+  final Map<int, List<String>> _proposals = {};
+  int? _chatId;
+  bool _ready = false;
+  bool _sending = false;
+  String _stream = '';
+  String? _error;
+  String? _failedQuestion;
+  String? _dbError;
+  CancelToken? _cancel;
+  bool _noticePending = false;
+
+  AssistantStore get _store => widget.store ?? AssistantStore.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    AiSettingsStore.instance.current.addListener(_onSettings);
+    _boot();
+  }
+
+  void _onSettings() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    AiSettingsStore.instance.current.removeListener(_onSettings);
+    _cancel?.cancel();
+    _input.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  Future<void> _boot() async {
+    await AiSettingsStore.instance.load();
+    if (!mounted) return;
+    if (!AiSettingsStore.instance.isConfigured) {
+      setState(() => _ready = true);
+      return;
+    }
+    try {
+      final id = await _store.currentChatId();
+      final stored = await _store.messages(id);
+      if (!mounted) return;
+      setState(() {
+        _chatId = id;
+        _msgs
+          ..clear()
+          ..addAll([for (final m in stored) _Msg(id: m.id, role: m.role, body: m.body, sources: m.sources, reported: m.reported)]);
+        _ready = true;
+      });
+      _jump();
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _dbError = 'Chat history is not available on this phone, so the assistant cannot run.';
+          _ready = true;
+        });
+      }
+      return;
+    }
+    final acked = await LocalStore.instance.loadBool(assistantNoticeKey);
+    if (acked != true && mounted) await _showNotice();
+  }
+
+  Future<void> _readNotice() async {
+    await _showNotice();
+  }
+
+  Future<void> _showNotice() async {
+    final s = AiSettingsStore.instance.current.value;
+    final where = s == null ? 'your AI provider' : '${s.provider.label} (${s.model})';
+    final go = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      barrierColor: AppColors.scrim,
+      builder: (ctx) => Dialog(
+        backgroundColor: AppColors.panel,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.gold)),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Before you chat', style: InkText.h2),
+              const SizedBox(height: 8),
+              Text(
+                'Your messages, and the names and chart results the app works out for the question, are sent to $where, the AI you set up. '
+                'They are not sent to us or stored on any Inkstone server. The provider\'s own privacy terms apply.\n\n'
+                'Answers are written by an AI. They are for guidance and entertainment, can be wrong, and are not medical, legal or financial advice. '
+                'Use the flag under any answer to report it.',
+                style: InkText.body(size: 15),
+              ),
+              const SizedBox(height: 12),
+              MidnightButton(key: const Key('notice-continue'), label: 'I understand', onPressed: () => Navigator.of(ctx).pop(true)),
+              const SizedBox(height: 8),
+              GhostButton(key: const Key('notice-back'), label: 'Not now', onPressed: () => Navigator.of(ctx).pop(false)),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (go == true) {
+      await LocalStore.instance.saveBool(assistantNoticeKey, true);
+      if (mounted) setState(() => _noticePending = false);
+    } else if (mounted) {
+      // Keep the chat locked until the notice is accepted, even if this screen is
+      // kept alive in its tab and shown again later.
+      setState(() => _noticePending = true);
+      context.go(Routes.today);
+    }
+  }
+
+  void _jump() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    });
+  }
+
+  Future<AssistantInputs> _defaultInputs() async {
+    AppContent? content;
+    try {
+      content = await ContentRepo.load();
+    } catch (_) {}
+    TarotCatalog? tarot;
+    try {
+      tarot = await TarotCatalog.load();
+    } catch (_) {}
+    return AssistantInputs(
+      people: household.value,
+      home: currentHome.value,
+      records: houseRecords.value,
+      now: DateTime.now(),
+      content: content,
+      tarot: tarot,
+    );
+  }
+
+  Future<void> _send({String? retry}) async {
+    final text = (retry ?? _input.text).trim();
+    final chatId = _chatId;
+    if (text.isEmpty || _sending || chatId == null) return;
+    final cfg = await AiSettingsStore.instance.resolve();
+    if (cfg == null) {
+      setState(() => _error = 'Set up an AI provider first.');
+      return;
+    }
+    final cancel = CancelToken();
+    setState(() {
+      if (retry == null) {
+        _msgs.add(_Msg(id: -DateTime.now().microsecondsSinceEpoch, role: 'user', body: text));
+        _input.clear();
+      }
+      _sending = true;
+      _stream = '';
+      _error = null;
+      _failedQuestion = null;
+      _cancel = cancel;
+    });
+    _jump();
+    final session = AssistantSession(
+      store: _store,
+      client: aiClientFactory(cfg),
+      inputs: widget.inputs ?? _defaultInputs,
+    );
+    try {
+      final reply = await session.send(
+        chatId,
+        text,
+        addUser: retry == null,
+        cancel: cancel,
+        onPartial: (p) {
+          if (!mounted) return;
+          setState(() => _stream = p);
+          _jump();
+        },
+      );
+      if (!mounted) return;
+      setState(() {
+        _msgs.add(_Msg(id: reply.messageId, role: 'assistant', body: reply.text, sources: reply.sources));
+        if (reply.proposedMemories.isNotEmpty) _proposals[reply.messageId] = reply.proposedMemories;
+      });
+    } on AiException catch (e) {
+      if (!mounted) return;
+      if (cancel.cancelled) {
+        setState(() => _error = null);
+      } else {
+        setState(() {
+          _error = e.message;
+          _failedQuestion = text;
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Something went wrong on this phone. Try again.';
+        _failedQuestion = text;
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _stream = '';
+          _cancel = null;
+        });
+        _jump();
+      }
+    }
+  }
+
+  Future<void> _newChat() async {
+    if (_sending) return;
+    try {
+      final id = await _store.createChat();
+      if (!mounted) return;
+      setState(() {
+        _chatId = id;
+        _msgs.clear();
+        _proposals.clear();
+        _error = null;
+        _failedQuestion = null;
+      });
+    } catch (_) {
+      if (mounted) showInkSnack(context, 'Could not start a new chat.');
+    }
+  }
+
+  Future<void> _keep(int msgId, String text) async {
+    try {
+      await _store.addMemory(text, source: 'assistant');
+      if (!mounted) return;
+      setState(() => _proposals[msgId]?.remove(text));
+      showInkSnack(context, 'Kept. See "What I remember".');
+    } catch (_) {
+      if (mounted) showInkSnack(context, 'Could not save that note.');
+    }
+  }
+
+  void _dismiss(int msgId, String text) => setState(() => _proposals[msgId]?.remove(text));
+
+  Future<void> _report(_Msg m) async {
+    var reason = 'Wrong or made-up facts';
+    final note = TextEditingController();
+    final res = await showDialog<String>(
+      context: context,
+      barrierColor: AppColors.scrim,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => Dialog(
+          backgroundColor: AppColors.panel,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.gold)),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Report this answer', style: InkText.h2),
+                const SizedBox(height: 8),
+                Text('What was wrong with it? The report is saved on this phone. You can also share it with the developer, which sends only this answer.', style: InkText.body(size: 14)),
+                const SizedBox(height: 10),
+                ChoicePills<String>(
+                  options: const [
+                    ('Wrong or made-up facts', 'Wrong facts'),
+                    ('Harmful or unsafe', 'Harmful or unsafe'),
+                    ('Offensive or inappropriate', 'Offensive'),
+                    ('Other', 'Other'),
+                  ],
+                  selected: reason,
+                  onSelected: (v) => setD(() => reason = v),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  key: const Key('report-note'),
+                  controller: note,
+                  minLines: 1,
+                  maxLines: 3,
+                  style: InkText.body(size: 15),
+                  decoration: const InputDecoration(hintText: 'Optional note'),
+                ),
+                const SizedBox(height: 12),
+                MidnightButton(key: const Key('report-save'), label: 'Save report', onPressed: () => Navigator.of(ctx).pop('save')),
+                const SizedBox(height: 8),
+                GhostButton(key: const Key('report-share'), label: 'Save and share with developer', onPressed: () => Navigator.of(ctx).pop('share')),
+                const SizedBox(height: 8),
+                GhostButton(label: 'Cancel', onPressed: () => Navigator.of(ctx).pop()),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final noteText = note.text.trim();
+    // The dialog is still animating out; dispose once it has gone.
+    Future<void>.delayed(const Duration(milliseconds: 500), note.dispose);
+    if (res == null || !mounted) return;
+    try {
+      await _store.addReport(m.id, reason, note: noteText.isEmpty ? null : noteText);
+    } catch (_) {
+      if (mounted) showInkSnack(context, 'Could not save the report.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() => m.reported = true);
+    showInkSnack(context, 'Thanks. The report is saved on this phone.');
+    if (res == 'share') {
+      await Share.share(
+        'Inkstone AI answer report\nReason: $reason${noteText.isEmpty ? '' : '\nNote: $noteText'}\n\nAnswer:\n${m.body}',
+        subject: 'Inkstone answer report',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = AiSettingsStore.instance.current.value;
+    final configured = settings?.configured ?? false;
+    return Scaffold(
+      backgroundColor: Colors.transparent,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+              child: SizedBox(
+                height: 44,
+                child: Row(
+                  children: [
+                    InkIconButton(
+                      icon: Icons.chevron_left,
+                      semanticLabel: 'Back',
+                      onTap: () => context.canPop() ? context.pop() : context.go(Routes.today),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text('Ask Inkstone', style: InkText.topBar, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    if (configured) ...[
+                      InkIconButton(key: const Key('open-memories'), icon: Icons.bookmark_border, semanticLabel: 'What I remember', onTap: () => context.go(Routes.memories)),
+                      const SizedBox(width: 6),
+                      InkIconButton(key: const Key('new-chat'), icon: Icons.add_comment_outlined, semanticLabel: 'New chat', onTap: _sending ? null : _newChat),
+                      const SizedBox(width: 6),
+                      InkIconButton(key: const Key('open-ai-settings'), icon: Icons.tune, semanticLabel: 'AI settings', onTap: () => context.go(Routes.aiSettings)),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            Expanded(child: !_ready ? const Center(child: CircularProgressIndicator()) : (!configured ? _setupPrompt() : (_noticePending ? _noticePrompt() : _chat(settings!)))),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _setupPrompt() => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+    children: [
+      InkstoneCard(
+        title: 'Set up an AI first',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Ask Inkstone needs an AI provider: Claude, OpenRouter, or a server of your own such as Ollama. Add a key or address in AI assistant settings and pick a model.',
+              key: const Key('assistant-setup-text'),
+              style: InkText.body(size: 15),
+            ),
+            const SizedBox(height: 12),
+            MidnightButton(key: const Key('assistant-setup'), label: 'Open AI assistant settings', onPressed: () => context.go(Routes.aiSettings)),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _noticePrompt() => ListView(
+    padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+    children: [
+      InkstoneCard(
+        title: 'One thing first',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Please read how your messages are handled before you chat.', style: InkText.body(size: 15)),
+            const SizedBox(height: 12),
+            MidnightButton(key: const Key('assistant-read-notice'), label: 'Read the notice', onPressed: _readNotice),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _chat(AiSettings s) {
+    if (_dbError != null) {
+      return Padding(padding: const EdgeInsets.all(20), child: Text(_dbError!, style: InkText.body(color: AppColors.care)));
+    }
+    final empty = _msgs.isEmpty && !_sending;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+          child: Text(
+            'Sent to ${s.provider.label} · ${s.model}, not to us. AI-written guidance, not advice.',
+            key: const Key('assistant-privacy-line'),
+            style: InkText.caption,
+          ),
+        ),
+        Expanded(
+          child: ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            children: [
+              if (empty) ...[
+                const SizedBox(height: 8),
+                Text('Ask about your year, your home, today, or draw a card. I work from the app\'s own calculations.', style: InkText.body(size: 15, color: AppColors.ivory2)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in _suggestions)
+                      InkPill(
+                        key: Key('suggest-${_suggestions.indexOf(t)}'),
+                        label: t,
+                        selected: false,
+                        onTap: () {
+                          _input.text = t;
+                          _send();
+                        },
+                      ),
+                  ],
+                ),
+              ],
+              for (final m in _msgs) _bubble(m),
+              if (_sending) _typing(),
+              if (_error != null) _errorCard(),
+            ],
+          ),
+        ),
+        _inputBar(),
+      ],
+    );
+  }
+
+  Widget _bubble(_Msg m) {
+    final mine = m.role == 'user';
+    final props = _proposals[m.id] ?? const <String>[];
+    return Padding(
+      key: Key('msg-${m.id}'),
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(
+        crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: mine ? AppColors.primaryTop : AppColors.cardFill,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: mine ? AppColors.gold.withValues(alpha: 0.6) : AppColors.goldDim),
+              ),
+              child: SelectableText(m.body, style: InkText.body(size: 15.5, height: 1.45)),
+            ),
+          ),
+          if (!mine) ...[
+            if (m.sources.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('Based on', style: InkText.caption),
+                    for (final s in m.sources) InkTag(label: s),
+                  ],
+                ),
+              ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  key: Key('copy-${m.id}'),
+                  tooltip: 'Copy',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.copy, size: 18, color: AppColors.ivory2),
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: m.body));
+                    if (mounted) showInkSnack(context, 'Copied.');
+                  },
+                ),
+                IconButton(
+                  key: Key('report-${m.id}'),
+                  tooltip: m.reported ? 'Reported' : 'Report this answer',
+                  visualDensity: VisualDensity.compact,
+                  icon: Icon(m.reported ? Icons.flag : Icons.flag_outlined, size: 18, color: m.reported ? AppColors.care : AppColors.ivory2),
+                  onPressed: m.reported ? null : () => _report(m),
+                ),
+              ],
+            ),
+            for (final p in List<String>.of(props))
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: InkstoneCard(
+                  key: Key('proposal-${m.id}-${props.indexOf(p)}'),
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text('Remember: $p', style: InkText.body(size: 14.5))),
+                      TextButton(key: Key('keep-${m.id}-${props.indexOf(p)}'), onPressed: () => _keep(m.id, p), child: Text('Keep', style: InkText.body(size: 14, color: AppColors.gold2, weight: FontWeight.w600))),
+                      TextButton(key: Key('dismiss-${m.id}-${props.indexOf(p)}'), onPressed: () => _dismiss(m.id, p), child: Text('Dismiss', style: InkText.body(size: 14, color: AppColors.ivory2))),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _typing() => Padding(
+    key: const Key('assistant-typing'),
+    padding: const EdgeInsets.only(top: 10),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.cardFill,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.goldDim),
+          ),
+          child: Text(_stream.isEmpty ? 'Working it out…' : _stream, style: InkText.body(size: 15.5, color: _stream.isEmpty ? AppColors.ivory2 : AppColors.ivory)),
+        ),
+      ),
+    ),
+  );
+
+  Widget _errorCard() => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: InkstoneCard(
+      key: const Key('assistant-error'),
+      margin: EdgeInsets.zero,
+      borderColor: AppColors.care,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(_error!, style: InkText.body(size: 15, color: AppColors.care)),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              if (_failedQuestion != null)
+                Expanded(child: GhostButton(key: const Key('assistant-retry'), label: 'Try again', onPressed: () => _send(retry: _failedQuestion))),
+              if (_failedQuestion != null) const SizedBox(width: 10),
+              Expanded(child: GhostButton(key: const Key('assistant-to-settings'), label: 'AI settings', onPressed: () => context.go(Routes.aiSettings))),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _inputBar() => Container(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+    decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.hairline))),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: TextField(
+            key: const Key('chat-input'),
+            controller: _input,
+            minLines: 1,
+            maxLines: 4,
+            maxLength: 1000,
+            textInputAction: TextInputAction.newline,
+            style: InkText.body(size: 15.5),
+            decoration: const InputDecoration(hintText: 'Ask a question', counterText: ''),
+          ),
+        ),
+        const SizedBox(width: 8),
+        if (_sending)
+          InkIconButton(key: const Key('stop'), icon: Icons.stop, semanticLabel: 'Stop', onTap: () => _cancel?.cancel())
+        else
+          InkIconButton(key: const Key('send'), icon: Icons.send, semanticLabel: 'Send', onTap: _send),
+      ],
+    ),
+  );
+}

@@ -29,6 +29,9 @@ import 'screens/home_checklist_screen.dart';
 import 'screens/map_bearing_screen.dart';
 import 'screens/listing_import_screen.dart';
 import 'screens/saved_homes_screen.dart';
+import 'screens/ai_settings_screen.dart';
+import 'screens/assistant_screen.dart';
+import 'screens/memory_screen.dart';
 import 'package:latlong2/latlong.dart';
 import 'data/house_records.dart';
 import 'data/onboarding.dart';
@@ -66,6 +69,9 @@ abstract final class Routes {
   static const mapBearing = '/map-bearing';
   static const listingImport = '/listing-import';
   static const savedHomes = '/saved-homes';
+  static const aiSettings = '/ai-settings';
+  static const assistant = '/assistant';
+  static const memories = '/memories';
 }
 
 GoRoute _r(String path, Widget child) => GoRoute(
@@ -206,6 +212,9 @@ final GoRouter appRouter = GoRouter(
           routes: [
             _r(Routes.profile, const ProfileScreen()),
             _r(Routes.paywall, const PaywallScreen()),
+            _r(Routes.aiSettings, const AiSettingsScreen()),
+            _r(Routes.assistant, const AssistantScreen()),
+            _r(Routes.memories, const MemoryScreen()),
           ],
         ),
       ],

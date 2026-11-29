@@ -1,3 +1,5 @@
+import '../ai/ai_settings.dart';
+import '../ai/assistant_store.dart';
 import 'crash_log.dart';
 import 'current_home.dart';
 import 'house_records.dart';
@@ -9,6 +11,11 @@ import 'onboarding.dart';
 
 /// Clears everything this build stores on the phone and resets the example home.
 Future<void> deleteAllUserData() async {
+  // Secrets first: API keys (Keystore), provider choice, memory and chat history.
+  await AiSettingsStore.instance.wipe();
+  try {
+    await AssistantStore.instance.deleteDatabaseFile();
+  } catch (_) {}
   await DailyNotifications.cancel();
   await HomePlanStore.remove();
   await CrashLogStore.clear();
