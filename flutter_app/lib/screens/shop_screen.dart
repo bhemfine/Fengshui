@@ -45,13 +45,13 @@ class _ShopScreenState extends State<ShopScreen> {
                 glyph: items[i].glyph,
                 name: items[i].name,
                 note: items[i].note,
-                price: '${items[i].price} (example)',
+                price: '',
                 divider: i > 0,
               ),
           ]),
         ),
         const SizedBox(height: 10),
-        Text('Nothing is added unless you tap Buy. No checkout in this prototype.', style: InkText.small),
+        Text('Ideas only. The app does not sell anything; buy from any shop you trust, or not at all.', style: InkText.small),
       ],
     );
   }
@@ -73,7 +73,7 @@ class NoMedicineBanner extends StatelessWidget {
       );
 }
 
-/// Item row with shimmering thumb and optional Buy (snack only, never auto-added).
+/// Remedy idea row with a shimmering thumb. Nothing is sold in the app yet, so there is no Buy button.
 class ShopRow extends StatelessWidget {
   const ShopRow({super.key, required this.glyph, required this.name, this.note, required this.price, this.divider = false});
   final String glyph;
@@ -95,28 +95,8 @@ class ShopRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(name, style: InkText.body(weight: FontWeight.w600)),
               if (note != null) Text(note!, style: InkText.body(size: 14, color: AppColors.ivory2, height: 1.35)),
-              Text(price, style: InkText.body(size: 14, color: AppColors.gold2, height: 1.35)),
+              if (price.isNotEmpty) Text(price, style: InkText.body(size: 14, color: AppColors.gold2, height: 1.35)),
             ]),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            type: MaterialType.transparency,
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => showInkSnack(context, 'Added to your list — you can remove it any time (example)'),
-              child: Ink(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [AppColors.primaryTop, AppColors.primaryBottom]),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.gold.withValues(alpha: 0.75)),
-                ),
-                child: Text('Buy', style: InkText.body(size: 15, weight: FontWeight.w600)),
-              ),
-            ),
           ),
         ]),
       );

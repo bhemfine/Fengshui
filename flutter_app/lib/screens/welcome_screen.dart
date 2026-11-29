@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:inkstone/data/onboarding.dart';
 import 'package:inkstone/motion/motion.dart';
 import 'package:inkstone/router.dart';
 import 'package:inkstone/theme/colors.dart';
@@ -38,14 +37,14 @@ class WelcomeScreen extends StatelessWidget {
               ),
               _Point(
                 glyph: '◎',
-                title: 'Read from your photo',
-                text: 'Floor plans and palms, read then deleted.',
+                title: 'Your home',
+                text: 'Facing, Flying Stars and your floor plan, kept on this phone.',
                 top: true,
               ),
               _Point(
                 glyph: '谭',
-                title: 'Real masters',
-                text: 'Book verified practitioners by video.',
+                title: 'Private',
+                text: 'No account. Your details stay on this phone.',
                 top: true,
               ),
             ],
@@ -56,13 +55,6 @@ class WelcomeScreen extends StatelessWidget {
           label: 'Begin',
           pulse: true,
           onPressed: () => context.go(Routes.birth),
-        ),
-        LinkButton(
-          label: 'I have an account — sign in',
-          onPressed: () async {
-            await markOnboardingComplete();
-            if (context.mounted) context.go(Routes.today);
-          },
         ),
         Text(
           'For guidance and entertainment. Not medical, legal or financial advice.',

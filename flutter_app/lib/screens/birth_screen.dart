@@ -16,7 +16,6 @@ class BirthScreen extends StatefulWidget {
 
 class _BirthScreenState extends State<BirthScreen> {
   final _name = TextEditingController(text: mainUser.name);
-  final _place = TextEditingController(text: 'Singapore · UTC+8');
   DateTime _birth = mainUser.birth;
   String _gender = genderLabel(mainUser.gender);
   bool _unknown = !mainUser.timeKnown;
@@ -30,7 +29,6 @@ class _BirthScreenState extends State<BirthScreen> {
   @override
   void dispose() {
     _name.dispose();
-    _place.dispose();
     super.dispose();
   }
 
@@ -194,7 +192,6 @@ class _BirthScreenState extends State<BirthScreen> {
             'Hour pillar will be left out. Add it any time in Me.',
             style: InkText.body(size: 14, color: AppColors.care),
           ),
-        _field('Place of birth', TextField(controller: _place, style: style)),
         const SizedBox(height: 10),
         Text(
           'You can delete these details any time in Me.',

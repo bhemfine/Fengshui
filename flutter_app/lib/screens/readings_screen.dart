@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:inkstone/ai/ai_settings.dart';
 import 'package:inkstone/data/household.dart';
 import 'package:inkstone/router.dart';
 import 'package:inkstone/theme/colors.dart';
@@ -10,18 +11,29 @@ class ReadingsScreen extends StatelessWidget {
   const ReadingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ValueListenableBuilder<AiSettings?>(
+    valueListenable: AiSettingsStore.instance.current,
+    builder: (context, settings, _) => _build(context, settings?.configured ?? false),
+  );
+
+  Widget _build(BuildContext context, bool ai) {
     final rows = [
       ('✧', 'Tarot', 'Ask a question, draw one or three cards', Routes.tarot),
-      ('✋', 'Palm reading', 'Read from your photo', Routes.palm),
       ('四', 'Your BaZi', 'Four pillars, calculated', Routes.bazi),
+      ('◐', 'Your year', 'Zodiac, Tai Sui and lucky lists', Routes.yearly),
       (
         '∞',
         'Compatibility',
         '${shortName(mainUser)} and ${shortName(partner)}',
         Routes.compatibility,
       ),
-      ('◐', 'Your year', 'Zodiac, Tai Sui and lucky lists', Routes.yearly),
+      (
+        '問',
+        'Ask the Oracle',
+        ai ? 'Chat about your year, home and cards' : 'Set up with your own AI key first',
+        ai ? Routes.assistant : Routes.aiSettings,
+      ),
+      ('✋', 'Palm reading', 'Example only — not a real reading yet', Routes.palm),
     ];
     return InkstoneScaffold(
       children: [
@@ -38,7 +50,7 @@ class ReadingsScreen extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         Text(
-          'Tarot, BaZi and Your year are calculated on this phone. Palm and masters are still examples.',
+          'Tarot, BaZi, Your year and Compatibility are worked out on this phone. Palm reading is still an example.',
           style: InkText.small,
         ),
       ],

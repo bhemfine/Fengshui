@@ -13,11 +13,10 @@ const _items = [
   _NavItem('Today', Icons.adjust),
   _NavItem('Home', Icons.home_outlined),
   _NavItem('Readings', Icons.style_outlined),
-  _NavItem('Masters', Icons.person_outline),
   _NavItem('Me', Icons.account_circle_outlined),
 ];
 
-/// 5-item tab bar: champagne selected, ivory2 unselected, Source Serif 600 labels.
+/// 4-item tab bar: champagne selected, ivory2 unselected, Source Serif 600 labels.
 class InkBottomNav extends StatelessWidget {
   const InkBottomNav({super.key, required this.currentIndex, required this.onTap});
 

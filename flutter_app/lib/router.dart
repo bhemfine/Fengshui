@@ -94,11 +94,36 @@ final GoRouter appRouter = GoRouter(
   routes: [
     _r(Routes.welcome, const WelcomeScreen()),
     _r(Routes.birth, const BirthScreen()),
+    // No billing yet: the plans page is not linked from anywhere.
+    _r(Routes.paywall, const PaywallScreen()),
     // The assistant and its settings open full screen above whichever tab
     // opened them, so back returns there and the bottom nav does not jump to Me.
     _r(Routes.aiSettings, const AiSettingsScreen()),
     _r(Routes.assistant, const AssistantScreen()),
     _r(Routes.memories, const MemoryScreen()),
+    // The masters marketplace is a later phase. Its demo screens stay
+    // reachable by link for reviews, but are not in the bottom nav or on Me.
+    _r(Routes.masters, const MastersScreen()),
+    _r(Routes.masterProfile, const MasterProfileScreen()),
+    GoRoute(
+      path: Routes.bookingPending,
+      pageBuilder: (context, state) => fadeRisePage(
+        state: state,
+        child: BookingPendingScreen(
+          slot: state.extra is String ? state.extra as String : null,
+        ),
+      ),
+    ),
+    GoRoute(
+      path: Routes.bookingConfirm,
+      pageBuilder: (context, state) => fadeRisePage(
+        state: state,
+        child: BookingConfirmScreen(
+          slot: state.extra is String ? state.extra as String : null,
+        ),
+      ),
+    ),
+    _r(Routes.prescription, const PrescriptionScreen()),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
           InkShell(navigationShell: navigationShell),
@@ -191,33 +216,7 @@ final GoRouter appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
-            _r(Routes.masters, const MastersScreen()),
-            _r(Routes.masterProfile, const MasterProfileScreen()),
-            GoRoute(
-              path: Routes.bookingPending,
-              pageBuilder: (context, state) => fadeRisePage(
-                state: state,
-                child: BookingPendingScreen(
-                  slot: state.extra is String ? state.extra as String : null,
-                ),
-              ),
-            ),
-            GoRoute(
-              path: Routes.bookingConfirm,
-              pageBuilder: (context, state) => fadeRisePage(
-                state: state,
-                child: BookingConfirmScreen(
-                  slot: state.extra is String ? state.extra as String : null,
-                ),
-              ),
-            ),
-            _r(Routes.prescription, const PrescriptionScreen()),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
             _r(Routes.profile, const ProfileScreen()),
-            _r(Routes.paywall, const PaywallScreen()),
           ],
         ),
       ],
