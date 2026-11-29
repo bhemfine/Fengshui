@@ -1,4 +1,4 @@
-// Inkstone stateless proxy.
+// Destiny Oracle stateless proxy.
 // Rules: no storage bindings, no console.log of bodies or identifiers, no IP forwarding,
 // Cache-Control: no-store on every response.
 

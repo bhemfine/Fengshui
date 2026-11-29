@@ -414,7 +414,7 @@ class _ListingImportScreenState extends State<ListingImportScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Or share a listing to Inkstone from the site\'s app. The page is read on this phone; only what you save is kept.',
+          'Or share a listing to Destiny Oracle from the site\'s app. The page is read on this phone; only what you save is kept.',
           style: InkText.small,
         ),
         const SizedBox(height: 10),
@@ -720,7 +720,7 @@ class _ListingImportScreenState extends State<ListingImportScreen> {
         ],
         const SizedBox(height: 12),
         Text(
-          'Listing details belong to the listing site. Inkstone reads them only to fill in this check.',
+          'Listing details belong to the listing site. Destiny Oracle reads them only to fill in this check.',
           style: InkText.caption,
         ),
       ],

@@ -35,7 +35,7 @@ class _Msg {
   bool reported;
 }
 
-/// Ask Inkstone: chat that uses the app's own engines first, then the AI the
+/// Ask the Oracle: chat that uses the app's own engines first, then the AI the
 /// user configured. History and memory stay on this phone.
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key, this.store, this.inputs});
@@ -141,7 +141,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
               const SizedBox(height: 8),
               Text(
                 'Your messages, and the names and chart results the app works out for the question, are sent to $where, the AI you set up. '
-                'They are not sent to us or stored on any Inkstone server. The provider\'s own privacy terms apply.\n\n'
+                'They are not sent to us or stored on any Destiny Oracle server. The provider\'s own privacy terms apply.\n\n'
                 'Answers are written by an AI. They are for guidance and entertainment, can be wrong, and are not medical, legal or financial advice. '
                 'Use the flag under any answer to report it.',
                 style: InkText.body(size: 15),
@@ -359,8 +359,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
     showInkSnack(context, 'Thanks. The report is saved on this phone.');
     if (res == 'share') {
       await Share.share(
-        'Inkstone AI answer report\nReason: $reason${noteText.isEmpty ? '' : '\nNote: $noteText'}\n\nAnswer:\n${m.body}',
-        subject: 'Inkstone answer report',
+        'Destiny Oracle AI answer report\nReason: $reason${noteText.isEmpty ? '' : '\nNote: $noteText'}\n\nAnswer:\n${m.body}',
+        subject: 'Destiny Oracle answer report',
       );
     }
   }
@@ -387,7 +387,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
                       onTap: () => context.canPop() ? context.pop() : context.go(Routes.today),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('Ask Inkstone', style: InkText.topBar, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(child: Text('Ask the Oracle', style: InkText.topBar, maxLines: 1, overflow: TextOverflow.ellipsis)),
                     if (configured) ...[
                       InkIconButton(key: const Key('open-memories'), icon: Icons.bookmark_border, semanticLabel: 'What I remember', onTap: () => context.go(Routes.memories)),
                       const SizedBox(width: 6),
@@ -415,7 +415,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Ask Inkstone needs an AI provider: Claude, OpenRouter, or a server of your own such as Ollama. Add a key or address in AI assistant settings and pick a model.',
+              'Ask the Oracle needs an AI provider: Claude, OpenRouter, or a server of your own such as Ollama. Add a key or address in AI assistant settings and pick a model.',
               key: const Key('assistant-setup-text'),
               style: InkText.body(size: 15),
             ),

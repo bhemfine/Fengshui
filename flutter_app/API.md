@@ -1,4 +1,4 @@
-# Inkstone foundation API (for lib/screens/*)
+# Destiny Oracle foundation API (for lib/screens/*)
 
 Imports: `package:inkstone/widgets/widgets.dart`, `package:inkstone/theme/colors.dart`, `package:inkstone/theme/typography.dart`, `package:inkstone/motion/motion.dart`, `package:inkstone/data/sample_data.dart`, `package:inkstone/router.dart` (Routes), `package:go_router/go_router.dart` (context.go/push/pop).
 

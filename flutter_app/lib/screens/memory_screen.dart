@@ -104,7 +104,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
               Text('Forget everything', style: InkText.h2),
               const SizedBox(height: 8),
               Text(
-                'This deletes every remembered note, all chats with Ask Inkstone and any answer reports from this phone. Your profiles, homes and AI settings stay. This cannot be undone.',
+                'This deletes every remembered note, all chats with Ask the Oracle and any answer reports from this phone. Your profiles, homes and AI settings stay. This cannot be undone.',
                 style: InkText.body(),
               ),
               const SizedBox(height: 12),
@@ -131,7 +131,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
       fallbackRoute: Routes.assistant,
       children: [
         Text(
-          'Notes you chose to keep. Ask Inkstone reads the relevant ones with each question, so they are sent to your chosen AI provider when used. Nothing is kept unless you press Keep or add it here.',
+          'Notes you chose to keep. Ask the Oracle reads the relevant ones with each question, so they are sent to your chosen AI provider when used. Nothing is kept unless you press Keep or add it here.',
           style: InkText.body(size: 14, color: AppColors.ivory2),
         ),
         const SizedBox(height: 8),
@@ -139,7 +139,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
         if (items == null && _error == null) const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
         if (items != null && items.isEmpty)
           InkstoneCard(
-            child: Text('Nothing remembered yet. When you tell Ask Inkstone something lasting, it will offer to remember it.', key: const Key('memory-empty'), style: InkText.body(size: 15)),
+            child: Text('Nothing remembered yet. When you tell Ask the Oracle something lasting, it will offer to remember it.', key: const Key('memory-empty'), style: InkText.body(size: 15)),
           ),
         if (items != null)
           for (final m in items)

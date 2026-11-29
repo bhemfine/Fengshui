@@ -70,7 +70,7 @@ class DailyNotifications {
     final next = _next(hour, minute);
     await _plugin.zonedSchedule(
       _id,
-      'Inkstone',
+      'Destiny Oracle',
       'Today’s card is ready. Open the app for your reading.',
       next,
       details,

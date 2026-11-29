@@ -227,7 +227,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       fallbackRoute: Routes.profile,
       children: [
         Text(
-          'Pick the AI that powers Ask Inkstone. Inkstone does the feng shui sums on your phone; the AI only explains them.',
+          'Pick the AI that powers Ask the Oracle. Destiny Oracle does the feng shui sums on your phone; the AI only explains them.',
           style: InkText.body(size: 15, color: AppColors.ivory2),
         ),
         InkstoneCard(
@@ -342,8 +342,8 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
         InkstoneCard(
           title: 'Where your messages go',
           child: Text(
-            'Messages you send in Ask Inkstone go straight from this phone to the provider you choose here, and nowhere else. '
-            'Nothing is sent to the Inkstone developers. Your names and chart results are included so the answer can be personal; exact birth dates are not. '
+            'Messages you send in Ask the Oracle go straight from this phone to the provider you choose here, and nowhere else. '
+            'Nothing is sent to the Destiny Oracle developers. Your names and chart results are included so the answer can be personal; exact birth dates are not. '
             'The provider\'s own privacy terms apply (a server on your own network stays on your network). '
             'Your key stays in the phone\'s encrypted key store, and "Delete my data" on the Me screen removes it.',
             style: InkText.body(size: 14, color: AppColors.ivory2),
@@ -352,7 +352,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
         const SizedBox(height: 10),
         LinkButton(
           key: const Key('ai-open-assistant'),
-          label: 'Open Ask Inkstone',
+          label: 'Open Ask the Oracle',
           onPressed: () => context.go(Routes.assistant),
         ),
       ],

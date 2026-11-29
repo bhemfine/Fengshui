@@ -112,7 +112,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         showInkSnack(context, 'No crash reports are stored on this phone.');
       return;
     }
-    await Share.share(text, subject: 'Inkstone crash report');
+    await Share.share(text, subject: 'Destiny Oracle crash report');
   }
 
   void _delete() {
@@ -254,7 +254,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   KeyedSubtree(
                     key: const Key('me-ask-inkstone'),
                     child: nav(
-                      'Ask Inkstone',
+                      'Ask the Oracle',
                       'Chat about your year, home and cards',
                       () => context.go(Routes.assistant),
                     ),

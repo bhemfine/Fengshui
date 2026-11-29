@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Text shared to Inkstone from another app (Android "Share" → Inkstone),
+/// Text shared to Destiny Oracle from another app (Android "Share" → Destiny Oracle),
 /// e.g. a PropertyGuru, 99.co or HDB Flat Portal link. Handled in memory only.
 class ShareIntent {
   static const _channel = MethodChannel('com.inkstone.app/share');

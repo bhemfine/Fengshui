@@ -417,7 +417,7 @@ class OpenAiCompatClient extends _BaseClient {
   Map<String, String> get _headers => {
     if (_key.isNotEmpty) 'Authorization': 'Bearer $_key',
     'content-type': 'application/json',
-    if (_isOpenRouter) 'X-Title': 'Inkstone',
+    if (_isOpenRouter) 'X-Title': 'Destiny Oracle',
   };
 
   @override
