@@ -1,4 +1,4 @@
-# Lumen Fate AI prompts
+# SG Oracle Fate AI prompts
 
 This folder holds the system prompts and output schemas used by the stateless proxy in `proxy/worker`. Each task has two files:
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build-time Claude enrichment for Lumen Fate tarot JSON. No user data is sent.
+"""Build-time Claude enrichment for SG Oracle Fate tarot JSON. No user data is sent.
 
 Pricing (Claude API, Sonnet 5.5, Nov 2026): input $2, output $10, 5m cache write $2.50,
 cache read $0.10 per million tokens. Stop if estimated spend would exceed $12 (task cap ~$15).
@@ -24,7 +24,7 @@ PRICE = {
     "cache_read": 0.10 / 1_000_000,
 }
 
-SYSTEM = """You are writing original tarot interpretations for Lumen Fate, a calm Singapore/Malaysia Android app (English with occasional familiar local wording in classifier lists only, not in the readings themselves).
+SYSTEM = """You are writing original tarot interpretations for SG Oracle Fate, a calm Singapore/Malaysia Android app (English with occasional familiar local wording in classifier lists only, not in the readings themselves).
 
 Rules:
 - Write original wording. Do not copy Rider–Waite, Crowley, or any published deck text, or the short seed lines verbatim (you may keep their sense).

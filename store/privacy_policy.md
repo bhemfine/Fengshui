@@ -1,4 +1,4 @@
-# Lumen Fate Privacy Policy
+# SG Oracle Fate Privacy Policy
 
 Effective: 27 November 2026 (draft, updated as this build stores more on the phone)
 Operator: [Publisher name] ("we", "us")
@@ -75,7 +75,7 @@ Every feature has a manual option if you decline a permission.
 
 ## 7. Children
 
-Lumen Fate is not directed to children under 13, and we do not knowingly process their data. Information about family members, including children, that you enter stays on your phone. The future marketplace will be for users aged 18 and over only.
+SG Oracle Fate is not directed to children under 13, and we do not knowingly process their data. Information about family members, including children, that you enter stays on your phone. The future marketplace will be for users aged 18 and over only.
 
 ## 8. Your rights under the PDPA (Singapore)
 
