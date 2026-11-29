@@ -208,6 +208,8 @@ class _ReadHomeScreenState extends State<ReadHomeScreen> {
 
   /// Silent auto-save: no name dialog. Named from the address, or "Untitled home".
   Future<void> _autosave() async {
+    // Nothing entered yet: do not leave an empty "Untitled home" behind.
+    if (_draftId == null && _type == null && _year.text.trim().isEmpty && _listing == null && _address.text.trim().isEmpty) return;
     try {
       final draft = _prefill();
       final r = await saveHouseDraft(
