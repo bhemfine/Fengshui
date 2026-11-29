@@ -29,7 +29,7 @@ class AddressSearch {
   final http.Client _client;
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
 
-  static const userAgent = 'DestinyOracle/0.1 (com.inkstone.app; Android; feng shui facing check)';
+  static const userAgent = 'LumenFate/0.1 (com.inkstone.app; Android; feng shui facing check)';
 
   Future<List<AddressHit>> search(String query) async {
     final q = query.trim();

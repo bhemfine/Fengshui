@@ -1,4 +1,4 @@
-# Destiny Oracle — development assets (Android-only Flutter app)
+# Lumen Fate — development assets (Android-only Flutter app)
 
 | Folder | What |
 |---|---|

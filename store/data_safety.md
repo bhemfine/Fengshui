@@ -1,6 +1,6 @@
 # Google Play Data safety form: answers
 
-Effective: [date] · App: Destiny Oracle · Publisher: [Publisher name]
+Effective: [date] · App: Lumen Fate · Publisher: [Publisher name]
 
 These answers apply to v1.0 and to Phase 2 to 4 features, all of which use the stateless proxy. Revise them before the marketplace launches.
 
@@ -12,7 +12,7 @@ Google's definitions:
 - **Processed only on the device** does not count as collected.
 - **Ephemeral processing** also does not need to be declared as collected. Google treats processing as ephemeral when data is held only in memory, kept no longer than needed to serve the request in real time, and not used for any other purpose.
 
-How this applies to Destiny Oracle:
+How this applies to Lumen Fate:
 
 - All profile data, charts, floor plans, photos and journals stay on the device. They are **not collected**.
 - The proxy forwards images, coordinates and text to Anthropic or Google Maps in memory. It returns the result, then stores and logs nothing. This meets the definition of **ephemeral processing**, so the answer is **not collected**.

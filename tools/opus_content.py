@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build-time Opus 5.5 writer for Destiny Oracle Your Year packs and richer tarot.
+"""Build-time Opus 5.5 writer for Lumen Fate Your Year packs and richer tarot.
 
 No user data is sent. Stop if estimated spend would exceed HARD_STOP_USD.
 Pricing (Nov 2026, Opus 5.5): input $4, output $20, 5m cache write $5, cache read $0.20 per MTok.
@@ -149,7 +149,7 @@ def tool_input(data, name):
     raise RuntimeError(f"no tool {name} in response: {json.dumps(data)[:500]}")
 
 
-YEAR_SYSTEM = """You write original yearly horoscope text for Destiny Oracle, a calm Singapore/Malaysia Android app.
+YEAR_SYSTEM = """You write original yearly horoscope text for Lumen Fate, a calm Singapore/Malaysia Android app.
 
 Rules:
 - English only. Plain, warm, specific, adult. No fortune guarantees, no medical/legal/financial advice, no death or illness predictions, no telling anyone to quit, leave a partner, or spend money.

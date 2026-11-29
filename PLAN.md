@@ -4,9 +4,9 @@ Every feature of a personal feng shui and destiny app, how each one works, the t
 
 This document is the developer-ready specification for GitHub user **bhemfine** to build from. Product intent is taken from the agreed plan. Where this document adds user stories, screens, operations, data fields, diagrams and acceptance criteria, those are implementation details to help you build, not a change to the product. Tech stack and vendor choices are **recommendations** unless stated otherwise. Do not treat any price, commission rate, user volume or running cost as decided; those are open and should be tested after launch. The only known fee in this plan is the Google Play developer account fee of **USD 25** (one-time).
 
-**App name:** Destiny Oracle (chosen 29 Nov 2026; the UI prototype previously used the temporary name Inkstone). The Android application id stays `com.inkstone.app` for now — changing it is a Play Store decision, and it cannot change after the first upload (already a TODO in the commercial-readiness section). The chat is called **Ask the Oracle**.
+**App name:** Lumen Fate (chosen 29 Nov 2026, after Destiny Oracle was dropped because a live Play app already used a very similar name). The UI prototype previously used the temporary name Inkstone. The Android application id stays `com.inkstone.app` for now — changing it is a Play Store decision, and it cannot change after the first upload (already a TODO in the commercial-readiness section). The chat is called **Ask Lumen**.
 
-A search on 29 Nov 2026 found a live Google Play app in a close category already titled **Destiny Oracle: Zi Wei & BaZi** ([Play listing](https://play.google.com/store/apps/details?id=com.cetalive.fortune_telling), Cetalive). There is also a website at [destinyoracle.app](https://destinyoracle.app/) for a Zi Wei Dou Shu product. This is a real naming conflict to review before a Play listing; the in-app name has still been changed as requested.
+A search on 29 Nov 2026 found no Google Play app titled exactly “Lumen Fate”. A travel-planning site and home-screen app at [lumenfate.com](https://lumenfate.com/) uses the close one-word name **LumenFate** (a different category). Charis Crowe’s fantasy series [Lumen Fates Saga](https://www.goodreads.com/series/376519-lumen-fates-saga) is a close literary variant. The earlier candidate Destiny Oracle was dropped because of Cetalive’s live listing [Destiny Oracle: Zi Wei & BaZi](https://play.google.com/store/apps/details?id=com.cetalive.fortune_telling).
 
 **First market:** Singapore (and Malaysia), English only (Chinese language dropped on 27 Nov 2026).  
 **Platform:** Android first, iOS later from the same code.  
@@ -37,7 +37,7 @@ A search on 29 Nov 2026 found a live Google Play app in a close category already
 21. [MVP (Phase 1) build checklist](#21-mvp-phase-1-build-checklist)
 22. [Commercial launch readiness](#22-commercial-launch-readiness)
 23. [Home and onboarding UX redesign (29 Nov 2026)](#23-home-and-onboarding-ux-redesign-29-nov-2026)
-24. [Local AI assistant (on-device, with local memory)](#24-local-ai-assistant-ask-the-oracle-on-device-with-memory-on-the-phone)
+24. [Local AI assistant (on-device, with local memory)](#24-local-ai-assistant-ask-lumen-on-device-with-memory-on-the-phone)
 
 ---
 
@@ -406,7 +406,7 @@ Facing suggested from imagery is a hint only; the user should confirm it on site
 
 ### Listing link import: PropertyGuru, 99.co and HDB Flat Portal (Phase 1, on the phone)
 
-Paste a listing link in the House tab or the quick check, or share it to Destiny Oracle from the site's app (Android share of a text link). The app fills in what the listing shows; the user checks every field and **always picks the facing themselves**.
+Paste a listing link in the House tab or the quick check, or share it to Lumen Fate from the site's app (Android share of a text link). The app fills in what the listing shows; the user checks every field and **always picks the facing themselves**.
 
 - **Links understood.** PropertyGuru `/listing/hdb-for-sale-<block>-<street>-<id>`, `/listing/for-sale-<project>-<id>`, `/listing/for-rent-…` and the short `/l/<id>` link (redirects are followed). 99.co `/singapore/<sale|rent>/property/<slug>-<hdb|condo|landed…>-<id>`. HDB Flat Portal `homes.hdb.gov.sg/home/resale/<id>`.
 - **Step 1, link only (offline, never blocked).** Site, listing id, sale or rent, HDB/condo/landed hint, block and street (or project name) from the slug. A short PropertyGuru link carries only the id until the page is read.
@@ -853,7 +853,7 @@ The free tier includes one tarot draw a day (see Monetisation). Do not hard-code
 
 Western natal, transits and synastry are **not built yet**. This note is the agreed approach when they are.
 
-**Do not use Swiss Ephemeris.** The library is dual-licensed: GNU Affero GPL (AGPL) or Astrodienst's paid Professional Licence. AGPL is not avoided by making the natal chart free, or by putting it behind a premium paywall, or by calling it an add-on. If any part of this closed-source app links to or ships Swiss Ephemeris, the AGPL can require the **whole app's** source to be published under AGPL. That is incompatible with the current product. The paid alternative, checked on 27 Nov 2026, is **CHF 700 for a six-year licence** covering an unlimited number of the licensee's projects, then renewal or you must stop using it. The official price list is [https://www.astro.com/swisseph/swephprice_e.htm](https://www.astro.com/swisseph/swephprice_e.htm). The contract (Professional License, edition September 2026, update 9 Nov 2026) is [https://www.astro.com/swisseph/secont_e_2609.pdf](https://www.astro.com/swisseph/secont_e_2609.pdf), signed and emailed to order@astro.com. Checkout converts CHF to local currency (the order form showed about **USD 834 / EUR 760** on 27 Nov 2026; the exact dollar amount moves with the exchange rate). Software is downloaded from [https://github.com/aloistr/swisseph](https://github.com/aloistr/swisseph). Destiny Oracle will not take this path.
+**Do not use Swiss Ephemeris.** The library is dual-licensed: GNU Affero GPL (AGPL) or Astrodienst's paid Professional Licence. AGPL is not avoided by making the natal chart free, or by putting it behind a premium paywall, or by calling it an add-on. If any part of this closed-source app links to or ships Swiss Ephemeris, the AGPL can require the **whole app's** source to be published under AGPL. That is incompatible with the current product. The paid alternative, checked on 27 Nov 2026, is **CHF 700 for a six-year licence** covering an unlimited number of the licensee's projects, then renewal or you must stop using it. The official price list is [https://www.astro.com/swisseph/swephprice_e.htm](https://www.astro.com/swisseph/swephprice_e.htm). The contract (Professional License, edition September 2026, update 9 Nov 2026) is [https://www.astro.com/swisseph/secont_e_2609.pdf](https://www.astro.com/swisseph/secont_e_2609.pdf), signed and emailed to order@astro.com. Checkout converts CHF to local currency (the order form showed about **USD 834 / EUR 760** on 27 Nov 2026; the exact dollar amount moves with the exchange rate). Software is downloaded from [https://github.com/aloistr/swisseph](https://github.com/aloistr/swisseph). Lumen Fate will not take this path.
 
 **Chosen method (permissive, no AGPL, no paid Swiss licence):** pre-compute compact planetary and lunar position tables at **build time** from NASA/JPL Development Ephemeris kernels **DE421** or **DE440**, using **Skyfield**, then ship only those tables and a small Dart interpolator in the app.
 
@@ -1642,7 +1642,7 @@ Steps 1 to 7 repeat as each feature phase is built. An iOS version is not part o
 
 ## 19. Feature rollout
 
-1. **Phase 0: Foundations.** Brand and name: the app is now **Destiny Oracle** (the prototype name was Inkstone). The application id is still the placeholder `com.inkstone.app`. Design system taken from `fengshui-ui-v3` and [DESIGN.md](DESIGN.md). Chart engine built and tested against known charts. Encrypted local storage and backup warning in place. No Play developer account and no hosted user database yet.
+1. **Phase 0: Foundations.** Brand and name: the app is now **Lumen Fate** (the prototype name was Inkstone). The application id is still the placeholder `com.inkstone.app`. Design system taken from `fengshui-ui-v3` and [DESIGN.md](DESIGN.md). Chart engine built and tested against known charts. Encrypted local storage and backup warning in place. No Play developer account and no hosted user database yet.
 
 2. **Phase 1: First version.** Local profile and BaZi chart, Kua directions, the quick home-facing and Kua check for one or two people (facing question, direction calculator and Kua calculator), daily card calculated on the device, floor plan analyser with manual room marking, optional encrypted backup, basic subscription through Play Billing, and in-app data deletion. Closed test on Android, which is when the Play developer account should be opened.
 
@@ -1675,7 +1675,7 @@ A recommended detailed checklist for Phase 0 and Phase 1 is in [MVP (Phase 1) bu
 
 ### Decisions for you
 
-- Application id `com.inkstone.app` (the visible name is now Destiny Oracle; changing the id is a Play Store decision and cannot be done after first upload). The prototype look in [DESIGN.md](DESIGN.md) is approved.
+- Application id `com.inkstone.app` (the visible name is now Lumen Fate; changing the id is a Play Store decision and cannot be done after first upload). The prototype look in [DESIGN.md](DESIGN.md) is approved.
 - **English only** (decided 27 Nov 2026). Chinese language localisation is out of scope.
 - Which features are free
 - Own crystal products or affiliate only
@@ -1793,7 +1793,7 @@ Routes are in `flutter_app/lib/router.dart`. Bottom nav: Today, Home, Readings, 
 3. **Misleading or fake commerce.** The paywall Subscribe control says “Google Play Billing comes in phase 6”. Restore purchases, shop Buy, masters booking, palm “read from your photo”, and tarot-as-a-real-reading would look like live features. Hide them, or clearly mark them unavailable, before a public listing. Play Billing is only required at launch if you charge; otherwise remove the Subscribe button and ship free first.
 4. **Map and geocoding licences.** `map_bearing_screen.dart` uses `tile.openstreetmap.org`, OneMap default tiles and Esri World Imagery. `address_search.dart` calls `nominatim.openstreetmap.org` (User-Agent set, 1 request/s). Those public endpoints are not licensed for production apps. Use a licensed or self-hosted tile set and geocoder. Register for OneMap if you keep it.
 5. **Listing-import legal risk.** PropertyGuru, 99.co and HDB Flat Portal pages are fetched or rendered in a WebView on the phone. That may breach those sites’ terms. Get advice or official permission before a public, paid app does this.
-6. **Store listing assets.** Replace the default Flutter icon. Add a feature graphic and device screenshots of real screens. The visible name is now Destiny Oracle; the application id `com.inkstone.app` is still a placeholder to change only with a Play decision. Check the name conflict with the existing Play app “Destiny Oracle: Zi Wei & BaZi” before submitting the listing.
+6. **Store listing assets.** Replace the default Flutter icon. Add a feature graphic and device screenshots of real screens. The visible name is now Lumen Fate; the application id `com.inkstone.app` is still a placeholder to change only with a Play decision. Destiny Oracle was dropped because of Cetalive’s live Play app of that name. A close one-word variant, LumenFate, is already used by a travel site at lumenfate.com.
 7. **Real profiles.** Users still cannot save their own birth data (example couple only). **Delete my data** now clears SharedPreferences (home, checklist, notification prefs), the floor-plan folder, local crash logs, and resets the example home.
 8. **Entertainment disclaimer and content review.** Welcome and Me show “For guidance and entertainment. Not medical, legal or financial advice.” Tarot and palm do not surface it clearly. `content/README.md` says the copy is AI-drafted and needs a practitioner review before launch.
 9. **Fonts and Data safety for network.** `google_fonts` still loads Cormorant SC and Source Serif 4 at runtime (`typography.dart`). Both faces are SIL OFL and should be bundled, with runtime fetching turned off. Declare remaining network use (maps, listing import) on the Data safety form. The manifest now requests `INTERNET`, optional `CAMERA`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and `VIBRATE` — still no location permission. The privacy draft’s opening sections were updated on 27 Nov 2026 to match this build.
@@ -1848,7 +1848,7 @@ The Phase 1 checklist in section 21 remains the original MVP scope. Where this s
 
 ---
 
-## 24. Local AI assistant ("Ask the Oracle"), on-device with memory on the phone
+## 24. Local AI assistant ("Ask Lumen"), on-device with memory on the phone
 
 *Researched 29 Nov 2026. Plan only, nothing built. Section 23 is reserved for the onboarding and flow redesign (UX) plan, written separately.*
 
@@ -2027,7 +2027,7 @@ This is code in the app, not an APK. **No APK has been built.** Cloud and local 
 
 **What the user sees**
 - **Me page, "AI assistant settings" card.** Choose Claude, OpenRouter, or "Local or custom" (any OpenAI-compatible server such as Ollama or LM Studio, with an address field). Paste an API key (optional for a local server), tap **Test connection**, then **Choose model** from the provider's own list, or type a model id by hand if the list will not load. **Remove key** is there too.
-- **Ask the Oracle** appears on Me and as a chat icon on Today only once a provider is saved. Until then the screen explains and links to settings.
+- **Ask Lumen** appears on Me and as a chat icon on Today only once a provider is saved. Until then the screen explains and links to settings.
 - **First open:** a plain notice that messages go only to the chosen provider, not to us. Declining keeps the chat locked.
 - **Chat:** answers stream in, "Based on" chips show which calculations were used (BaZi, Your Year, flying stars, house check, tarot), Stop, Try again on errors, New chat, and a flag under each answer to report it (saved on the phone, optional share).
 - **Memory:** the assistant can propose a note ("Remember: ..."); nothing is stored unless the user taps Keep. **What I remember** lists, edits, pins and deletes notes, and **Forget everything** clears notes and chats.
@@ -2105,7 +2105,7 @@ Path measured: a new user pastes a 99.co (or PropertyGuru / HDB) link, sets the 
 - **Onboarding should collect only what the first useful task needs**, and defer the rest. Android’s onboarding guidance: separate what must happen before the app is usable from what can be asked in context, show progress, and let people skip and resume ([Android Developers, Authentication & onboarding](https://developer.android.com/design/ui/mobile/guides/patterns/onboarding)). Value first, few or no extra questions, progressive disclosure ([Design Studio, mobile onboarding practices, 2026](https://www.designstudiouiux.com/blog/mobile-app-onboarding-best-practices/); [Solar Digital](https://solar-digital.com/blog/mobile-app-onboarding-best-practices-that-improve-retention)). A field study that moved non-essential profile fields to “later” cut onboarding time from about 12 minutes to about 3 ([Yang, progressive profile completion](https://www.yangxing.space/case-studies/ux-research-onboarding-friction)).
 - **Forms: eliminate, then autofill, then simplify.** Nielsen Norman Group’s EAS framework: drop non-essential questions, fill what you can infer, and only then simplify what remains ([NN/g, EAS](https://www.nngroup.com/articles/eas-framework-simplify-forms/)). Address and payment form guidance: ask only for data you need, prefer one flexible address field, make line 2 optional ([web.dev](https://web.dev/articles/payment-and-address-form-best-practices)). Listing tools that work well paste or type an address once, autofill the rest, show what was filled, and let the user correct it ([Perchwell Add/Edit](https://www.perchwell.com/product/add-edit); landlord listing UX with autocomplete + map confirm + back on every step, [Hanniya Usmani](https://hanniya.com/post-a-listing.html)).
 - **Compass: coach calibration, show confidence, always offer a fallback.** Qibla and Maps apps ask the user to move away from metal, wave a **figure-8**, then hold the phone flat; they treat a jumping needle as “not ready”, not as a precise heading ([Al Qibla Finder calibration guide](https://alqiblafinder.com/calibration-guide/); [Google Maps Help, figure-8 until the blue-dot beam narrows](https://support.google.com/maps/answer/2839911?hl=en); [Mecca Compass](https://mekkacompass.com/en-US/blog/calibrate-your-compass/)). AR or a sharp needle must not look authoritative when the sensor is noisy ([VP0, Qibla compass AR](https://vp0.com/blogs/qibla-compass-ar-ui-react-native)). Map bearing and an eight-direction picker should sit beside the compass, not in a different “app”.
-- **Floor plans: upload → crop to the plan only → rotate/straighten → confirm.** Document-scanner and plan tools crop out titles and screenshot chrome, use large crop handles, and let the user skip crop if the photo is already clean ([DPop, scanner UI checklist](https://dpopstudio.co/blog/document-scanner-app-ui-checklist-capture-crop-export-scanee); [robot plan upload](https://www.robotplan.com.au/support/upload-a-floor-plan-and-floors); [RoomSketch](https://roomsketch3d.com/help/getting-started/import-floor-plan-ai)). For Destiny Oracle, “door at the bottom of the 3×3 grid” is the alignment step; a full scale-calibration (two points and a length) is more than v1 needs.
+- **Floor plans: upload → crop to the plan only → rotate/straighten → confirm.** Document-scanner and plan tools crop out titles and screenshot chrome, use large crop handles, and let the user skip crop if the photo is already clean ([DPop, scanner UI checklist](https://dpopstudio.co/blog/document-scanner-app-ui-checklist-capture-crop-export-scanee); [robot plan upload](https://www.robotplan.com.au/support/upload-a-floor-plan-and-floors); [RoomSketch](https://roomsketch3d.com/help/getting-started/import-floor-plan-ai)). For Lumen Fate, “door at the bottom of the 3×3 grid” is the alignment step; a full scale-calibration (two points and a length) is more than v1 needs.
 
 ### Proposed flow
 

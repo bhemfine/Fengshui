@@ -1,6 +1,6 @@
 # inkstone_engine
 
-Pure-Dart, offline chart engine for the **Destiny Oracle** feng shui app. No Flutter, no network.
+Pure-Dart, offline chart engine for the **Lumen Fate** feng shui app. No Flutter, no network.
 
 ## WARNING — read before shipping
 

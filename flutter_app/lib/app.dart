@@ -31,7 +31,7 @@ class _InkstoneAppState extends State<InkstoneApp> {
   Widget build(BuildContext context) {
     final theme = buildInkTheme();
     return MaterialApp.router(
-      title: 'Destiny Oracle',
+      title: 'Lumen Fate',
       debugShowCheckedModeBanner: false,
       theme: theme,
       darkTheme: theme,

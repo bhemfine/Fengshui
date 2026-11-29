@@ -2,7 +2,7 @@
   "name": "inkstone-proxy",
   "version": "0.1.0",
   "private": true,
-  "description": "Stateless AI and Maps proxy for the Destiny Oracle app. Stores nothing.",
+  "description": "Stateless AI and Maps proxy for the Lumen Fate app. Stores nothing.",
   "scripts": {
     "dev": "wrangler dev --var INTEGRITY_MODE:off",
     "deploy": "wrangler deploy",

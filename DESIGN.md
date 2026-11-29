@@ -1,10 +1,10 @@
-# DESIGN.md — Destiny Oracle, Option B3 (softer gold astrolabe)
+# DESIGN.md — Lumen Fate, Option B3 (softer gold astrolabe)
 
-Clickable prototype for the Ultimate Feng Shui Android app. The product name is **Destiny Oracle** (the prototype used the temporary name Inkstone). This document describes the approved B3 visual system so **bhemfine** can match it in Flutter. Example data only — not a live reading.
+Clickable prototype for the Ultimate Feng Shui Android app. The product name is **Lumen Fate** (the prototype used the temporary name Inkstone). This document describes the approved B3 visual system so **bhemfine** can match it in Flutter. Example data only — not a live reading.
 
 ## 1. Working name and product voice
 
-- Name: Destiny Oracle. The welcome seal uses the character 命, labelled “Oracle”.
+- Name: Lumen Fate. The welcome seal uses the character 光, labelled “Lumen”.
 - Voice: calm, plain English, specific, never alarming. Short sentences. Do not invent prices or medical claims.
 - Remedies and prescriptions are optional and “not medicine”. Masters do not auto-add items to a cart.
 - Every sample chart, price, master and reading is marked **Example**. Source markers distinguish Calculated, Read from your photo, and From Master Tan.
