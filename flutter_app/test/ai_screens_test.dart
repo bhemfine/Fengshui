@@ -9,6 +9,9 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:inkstone/ai/ai_client.dart';
 import 'package:inkstone/ai/ai_settings.dart';
 import 'package:inkstone/ai/assistant_store.dart';
+import 'package:inkstone/ai/notebook.dart';
+import 'package:inkstone/ai/notebook_files.dart';
+import 'package:inkstone/ai/notebook_keeper.dart';
 import 'package:inkstone/ai/secret_store.dart';
 import 'package:inkstone/app.dart';
 import 'package:inkstone/data/content_repo.dart';
@@ -22,6 +25,7 @@ import 'helpers/ai_fakes.dart';
 late MemorySecretStore secrets;
 late FakeAssistantStore store;
 late FakeAiClient client;
+late Directory notebookDir;
 final List<AiConfig> seenConfigs = [];
 
 Future<void> _pump(WidgetTester tester, [int times = 6]) async {
@@ -39,10 +43,43 @@ Future<void> _go(WidgetTester tester, String path) async {
   expect(tester.takeException(), isNull, reason: path);
 }
 
+/// Scrolls a lazy list until [f] has been built (ensureVisible only works on built widgets).
+Future<void> _reveal(WidgetTester tester, Finder f) async {
+  for (var i = 0; i < 20 && f.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pump();
+  }
+}
+
+Future<void> _toTop(WidgetTester tester) async {
+  for (var i = 0; i < 6; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 600));
+    await tester.pump();
+  }
+}
+
 Future<void> _tap(WidgetTester tester, Finder f) async {
+  await _reveal(tester, f);
   await tester.ensureVisible(f);
   await tester.pump();
   await tester.tap(f);
+  await _pump(tester);
+}
+
+/// Like [_tap], for buttons that read or write a real file (needs real async).
+Future<void> _tapIO(WidgetTester tester, Finder f) async {
+  await _reveal(tester, f);
+  await tester.ensureVisible(f);
+  await tester.pump();
+  await tester.runAsync(() async {
+    await tester.tap(f);
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+  });
+  // File results come back on the real event loop and are then handled by the app on the next frame.
+  for (var i = 0; i < 3; i++) {
+    await _pump(tester, 2);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+  }
   await _pump(tester);
 }
 
@@ -72,7 +109,11 @@ void main() {
     secretStore = secrets;
     store = FakeAssistantStore();
     AssistantStore.instance = store;
-    client = FakeAiClient(pieces: ['Your year ', 'looks steady.\nMEMORY: Wants a calmer year']);
+    client = FakeAiClient(pieces: ['Your year ', 'looks steady.']);
+    NotebookKeeper.defaultTimeout = null;
+    AutoRemember.enabled.value = true;
+    notebookDir = Directory.systemTemp.createTempSync('notebook_test');
+    NotebookFiles.directory = () async => notebookDir;
     seenConfigs.clear();
     aiClientFactory = (c) {
       seenConfigs.add(c);
@@ -83,6 +124,9 @@ void main() {
   });
 
   tearDown(() {
+    try {
+      notebookDir.deleteSync(recursive: true);
+    } catch (_) {}
     aiClientFactory = (c) => createAiClient(c);
     AssistantStore.instance = AssistantStore(() async => throw UnimplementedError());
   });
@@ -243,9 +287,11 @@ void main() {
       expect(find.byKey(const Key('me-ask-inkstone')), findsNothing);
     });
 
-    testWidgets('Delete my data clears keys, settings, memories and chats', (tester) async {
+    testWidgets('Delete my data clears keys, settings, the notebook and chats', (tester) async {
       await _configure();
-      await store.addMemory('a note');
+      await store.insertNote(section: NotebookSection.homes, subject: '', text: 'a note');
+      await store.setMeta('summary', 'a summary');
+      File('${notebookDir.path}/notebook.md').writeAsStringSync('# Notebook');
       final chat = await store.currentChatId();
       await store.addMessage(chat, 'user', 'hi');
       await boot(tester);
@@ -257,8 +303,10 @@ void main() {
       await _pump(tester);
       expect(secrets.data, isEmpty);
       expect(AiSettingsStore.instance.current.value, isNull);
-      expect(store.mems, isEmpty);
+      expect(store.notes, isEmpty);
+      expect(store.meta, isEmpty);
       expect(store.msgs, isEmpty);
+      expect(File('${notebookDir.path}/notebook.md').existsSync(), isFalse, reason: 'the exported text file goes too');
       await _go(tester, Routes.profile);
       expect(find.byKey(const Key('me-ask-inkstone')), findsNothing);
     });
@@ -291,6 +339,8 @@ void main() {
       await _go(tester, Routes.assistant);
       expect(find.text('Before you chat'), findsOneWidget);
       expect(find.textContaining('not sent to us'), findsOneWidget);
+      expect(find.textContaining('keeps a notebook about you on this phone'), findsOneWidget);
+      expect(find.textContaining('The notebook stays on your phone'), findsOneWidget);
       expect(find.textContaining('Claude (claude-x)'), findsOneWidget);
       await _tap(tester, find.byKey(const Key('notice-back')));
       expect(find.byKey(const Key('chat-input')), findsNothing);
@@ -315,36 +365,97 @@ void main() {
       expect(find.byKey(const Key('chat-input')), findsOneWidget);
     }
 
-    testWidgets('ask, stream an answer with Based-on chips, keep a proposed memory', (tester) async {
+    testWidgets('ask, stream an answer with Based-on chips; nothing needs saving by hand', (tester) async {
       await openChat(tester);
       await _type(tester, 'chat-input', 'How is next year for me?');
       await _tap(tester, find.byKey(const Key('send')));
       await _pump(tester, 10);
       expect(find.text('How is next year for me?'), findsOneWidget);
       expect(find.text('Your year looks steady.'), findsOneWidget);
-      expect(find.textContaining('MEMORY'), findsNothing);
       expect(find.text('Based on'), findsOneWidget);
       expect(find.textContaining('Your Year 2027'), findsWidgets);
       expect(client.lastSystem, contains('Your Year 2027 for Boon Eng'));
       expect(seenConfigs.last.apiKey, 'sk-ant-SECRETKEY-0001');
-      expect(find.text('Remember: Wants a calmer year'), findsOneWidget);
-      expect(store.mems, isEmpty);
-      await _tap(tester, find.byWidgetPredicate((w) => w.key is Key && '${w.key}'.contains('keep-')));
-      expect(store.mems.map((m) => m.text), ['Wants a calmer year']);
-      expect(store.mems.single.source, 'assistant');
-      expect(find.text('Remember: Wants a calmer year'), findsNothing);
+      expect(find.text('Keep'), findsNothing);
+      expect(find.text('Dismiss'), findsNothing);
       expect(find.byKey(const Key('send')), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('dismissing a proposed memory keeps nothing', (tester) async {
+    testWidgets('after each answer the assistant writes into the notebook by itself and says so', (tester) async {
+      client.extractionReply = '{"notes":[{"section":"people","subject":"Mei","fact":"Mei is the user\'s sister","replaces":null}],"forget":[],"summary":null}';
+      await openChat(tester);
+      await _type(tester, 'chat-input', 'My sister Mei is visiting');
+      await _tap(tester, find.byKey(const Key('send')));
+      await _pump(tester, 12);
+      expect(client.chatCalls, 1);
+      expect(client.extractCalls, 1);
+      expect(client.lastExtractPrompt, contains('My sister Mei is visiting'));
+      expect(store.notes.single.subject, 'Mei');
+      expect(store.notes.single.source, 'auto');
+      final answerId = store.msgs.last.id;
+      expect(find.byKey(Key('noted-$answerId')), findsOneWidget);
+      expect(find.textContaining('Added to your notebook: Mei: Mei is the user'), findsOneWidget);
+      // The next question carries the notebook.
+      await _type(tester, 'chat-input', 'Where should she sleep?');
+      await _tap(tester, find.byKey(const Key('send')));
+      await _pump(tester, 12);
+      expect(client.lastSystem, contains('Mei: Mei is the user'));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with Remember automatically off, nothing is noted', (tester) async {
+      client.extractionReply = '{"notes":[{"section":"people","subject":"Mei","fact":"Mei is the user\'s sister"}],"forget":[],"summary":null}';
+      await openChat(tester);
+      await AutoRemember.set(false);
+      await _type(tester, 'chat-input', 'My sister Mei is visiting');
+      await _tap(tester, find.byKey(const Key('send')));
+      await _pump(tester, 12);
+      expect(find.text('Your year looks steady.'), findsOneWidget);
+      expect(client.extractCalls, 0);
+      expect(store.notes, isEmpty);
+    });
+
+    testWidgets('if note-taking fails the chat carries on and shows no error', (tester) async {
+      client.extractionError = AiException(AiErrorKind.network, 'offline');
       await openChat(tester);
       await _type(tester, 'chat-input', 'hello');
       await _tap(tester, find.byKey(const Key('send')));
-      await _pump(tester, 10);
-      await _tap(tester, find.byWidgetPredicate((w) => w.key is Key && '${w.key}'.contains('dismiss-')));
-      expect(find.textContaining('Remember:'), findsNothing);
-      expect(store.mems, isEmpty);
+      await _pump(tester, 12);
+      expect(find.text('Your year looks steady.'), findsOneWidget);
+      expect(find.byKey(const Key('assistant-error')), findsNothing);
+      expect(find.textContaining('Added to your notebook'), findsNothing);
+      expect(store.notes, isEmpty);
+      await _type(tester, 'chat-input', 'still here?');
+      await _tap(tester, find.byKey(const Key('send')));
+      await _pump(tester, 12);
+      expect(find.byKey(const Key('assistant-error')), findsNothing);
+      expect(store.msgs.where((m) => m.role == 'assistant').length, 2);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a tarot draw lands in Readings history', (tester) async {
+      await openChat(tester);
+      await _type(tester, 'chat-input', 'Draw a tarot card about my career');
+      await _tap(tester, find.byKey(const Key('send')));
+      await _pump(tester, 12);
+      final n = store.notes.where((x) => x.section == NotebookSection.readings).single;
+      expect(n.text, startsWith('Tarot '));
+    });
+
+    testWidgets('starting a new chat folds the old one into the summary', (tester) async {
+      client.summaryReply = '{"notes":[],"forget":[],"summary":"They asked about next year."}';
+      await openChat(tester);
+      await _type(tester, 'chat-input', 'How is next year for me?');
+      await _tap(tester, find.byKey(const Key('send')));
+      await _pump(tester, 12);
+      final old = store.msgs.first.chatId;
+      await _tap(tester, find.byKey(const Key('new-chat')));
+      await _pump(tester, 12);
+      expect(client.summaryCalls, 1);
+      expect(store.digested, contains(old));
+      expect(store.meta['summary'], 'They asked about next year.');
+      expect(find.text('How is next year for me?'), findsNothing);
     });
 
     testWidgets('a suggestion chip sends a question; empty input does nothing', (tester) async {
@@ -461,56 +572,205 @@ void main() {
     });
   });
 
-  group('What I remember', () {
-    testWidgets('lists notes; add, edit, pin, delete, forget everything', (tester) async {
+  group('What I remember (the notebook)', () {
+    Future<void> seed() async {
+      await store.insertNote(section: NotebookSection.people, subject: 'Mei', text: 'Mei is the user\'s sister', at: DateTime(2026, 11, 20));
+      await store.insertNote(section: NotebookSection.homes, subject: '', text: 'The flat faces south-east', at: DateTime(2026, 11, 21));
+      await store.setMeta('summary', 'They are planning a move.');
+    }
+
+    testWidgets('shows the summary and the notes grouped by section, with who wrote them', (tester) async {
+      await seed();
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      expect(find.byKey(const Key('notebook-summary')), findsOneWidget);
+      expect(find.text('They are planning a move.'), findsOneWidget);
+      expect(find.byKey(const Key('section-people')), findsOneWidget);
+      expect(find.byKey(const Key('section-homes')), findsOneWidget);
+      expect(find.byKey(const Key('section-goals')), findsNothing, reason: 'empty sections are hidden');
+      expect(find.text('Mei is the user\'s sister'), findsOneWidget);
+      expect(find.textContaining('Noted by the assistant, 20 Nov 2026'), findsOneWidget);
+      expect(find.textContaining('It stays on this phone'), findsOneWidget);
+      expect(find.byKey(const Key('memory-empty')), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('empty notebook explains itself', (tester) async {
       await boot(tester);
       await _go(tester, Routes.memories);
       expect(find.byKey(const Key('memory-empty')), findsOneWidget);
-      await _tap(tester, find.byKey(const Key('memory-add')));
-      await tester.enterText(find.byKey(const Key('memory-text')), 'Jiahui likes soft colours');
-      await _tap(tester, find.byKey(const Key('memory-save')));
-      expect(find.text('Jiahui likes soft colours'), findsOneWidget);
-      expect(find.text('Added by you'), findsOneWidget);
-      final id = store.mems.single.id;
-      await _tap(tester, find.byKey(Key('edit-$id')));
-      await tester.enterText(find.byKey(const Key('memory-text')), 'Jiahui likes calm colours');
-      await _tap(tester, find.byKey(const Key('memory-save')));
-      expect(find.text('Jiahui likes calm colours'), findsOneWidget);
-      await _tap(tester, find.byKey(Key('pin-$id')));
-      expect(store.mems.single.pinned, isTrue);
-      await _tap(tester, find.byKey(Key('delete-$id')));
-      expect(store.mems, isEmpty);
-      expect(find.byKey(const Key('memory-empty')), findsOneWidget);
+      expect(find.byKey(const Key('notebook-auto')), findsOneWidget);
+    });
 
-      await store.addMemory('one');
-      await store.addMemory('two');
-      final chat = await store.currentChatId();
-      await store.addMessage(chat, 'user', 'hi');
+    testWidgets('add, edit (it becomes yours), pin, delete', (tester) async {
+      await boot(tester);
       await _go(tester, Routes.memories);
-      await _tap(tester, find.byKey(const Key('memory-forget')));
-      expect(find.textContaining('deletes every remembered note'), findsOneWidget);
-      await _tap(tester, find.byKey(const Key('forget-confirm')));
-      expect(store.mems, isEmpty);
-      expect(store.msgs, isEmpty);
+      await _tap(tester, find.byKey(const Key('memory-add')));
+      await tester.enterText(find.byKey(const Key('memory-subject')), 'Jiahui');
+      await tester.enterText(find.byKey(const Key('memory-text')), 'likes soft colours');
+      await _tap(tester, find.byKey(const Key('memory-save')));
+      expect(find.text('likes soft colours'), findsOneWidget);
+      expect(find.textContaining('Added by you'), findsOneWidget);
+      final id = store.notes.single.id;
+      expect(store.notes.single.subject, 'Jiahui');
+      expect(store.notes.single.byUser, isTrue);
+
+      await _tap(tester, find.byKey(Key('edit-$id')));
+      await tester.enterText(find.byKey(const Key('memory-text')), 'likes calm colours');
+      await _tap(tester, find.byKey(const Key('memory-save')));
+      expect(find.text('likes calm colours'), findsOneWidget);
+      await _tap(tester, find.byKey(Key('pin-$id')));
+      expect(store.notes.single.pinned, isTrue);
+      await _tap(tester, find.byKey(Key('delete-$id')));
+      expect(store.notes, isEmpty);
       expect(find.byKey(const Key('memory-empty')), findsOneWidget);
     });
 
-    testWidgets('cancelling Forget everything keeps the notes', (tester) async {
-      await store.addMemory('keep me');
+    testWidgets('editing a note the assistant wrote makes it yours, so it is protected', (tester) async {
+      await seed();
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      final id = store.notes.firstWhere((n) => n.subject == 'Mei').id;
+      expect(store.notes.firstWhere((n) => n.id == id).byUser, isFalse);
+      await _tap(tester, find.byKey(Key('edit-$id')));
+      await tester.enterText(find.byKey(const Key('memory-text')), 'Mei is the user\'s younger sister');
+      await _tap(tester, find.byKey(const Key('memory-save')));
+      final n = store.notes.firstWhere((x) => x.id == id);
+      expect(n.byUser, isTrue);
+      expect(n.text, contains('younger'));
+    });
+
+    testWidgets('a password, key, ID number or exact birth date is refused', (tester) async {
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      await _tap(tester, find.byKey(const Key('memory-add')));
+      await tester.enterText(find.byKey(const Key('memory-text')), 'Mei was born on 12 March 1990');
+      await _tap(tester, find.byKey(const Key('memory-save')));
+      expect(store.notes, isEmpty);
+      expect(find.textContaining('looks like a password'), findsOneWidget);
+    });
+
+    testWidgets('the summary can be edited and cleared', (tester) async {
+      await seed();
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      await _tap(tester, find.byKey(const Key('summary-edit')));
+      await tester.enterText(find.byKey(const Key('summary-text')), 'Now they are decorating.');
+      await _tap(tester, find.byKey(const Key('summary-save')));
+      expect(store.meta['summary'], 'Now they are decorating.');
+      await _tap(tester, find.byKey(const Key('summary-clear')));
+      expect(store.meta['summary'], isNull);
+      expect(find.byKey(const Key('notebook-summary')), findsNothing);
+    });
+
+    testWidgets('Remember automatically can be switched off here and in the AI settings', (tester) async {
+      await _configure();
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      expect(AutoRemember.enabled.value, isTrue);
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('notebook-auto'))).value, isTrue);
+      await _tap(tester, find.byKey(const Key('notebook-auto')));
+      expect(AutoRemember.enabled.value, isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('ai.auto_remember.v1'), isFalse);
+      await _go(tester, Routes.aiSettings);
+      await _reveal(tester, find.byKey(const Key('ai-auto-remember')));
+      expect(tester.widget<SwitchListTile>(find.byKey(const Key('ai-auto-remember'))).value, isFalse);
+      await _tap(tester, find.byKey(const Key('ai-auto-remember')));
+      expect(AutoRemember.enabled.value, isTrue);
+      expect(find.textContaining('parts that look relevant'), findsWidgets);
+      await _tap(tester, find.byKey(const Key('ai-open-notebook')));
+      expect(find.text('What I remember'), findsWidgets);
+    });
+
+    testWidgets('export writes notebook.md; import reads pasted text and the saved file', (tester) async {
+      await seed();
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      await _tapIO(tester, find.byKey(const Key('notebook-export')));
+      final f = File('${notebookDir.path}/notebook.md');
+      expect(f.existsSync(), isTrue);
+      final text = f.readAsStringSync();
+      expect(text, contains('# Notebook'));
+      expect(text, contains('- [Mei] Mei is the user\'s sister'));
+      expect(text, contains('They are planning a move.'));
+      expect(find.byKey(const Key('export-text')), findsOneWidget);
+      await _tap(tester, find.byKey(const Key('export-done')));
+
+      // Edit the file by hand, then load it back in.
+      f.writeAsStringSync('${text.replaceFirst('(nothing yet)', '- [Dad] Dad likes tea')}');
+      await _tap(tester, find.byKey(const Key('notebook-import')));
+      await _tapIO(tester, find.byKey(const Key('import-load-file')));
+      expect(tester.widget<TextField>(find.byKey(const Key('import-text'))).controller!.text, contains('Dad likes tea'));
+      await _tap(tester, find.byKey(const Key('import-confirm')));
+      await _pump(tester, 6);
+      expect(store.notes.any((n) => n.text == 'Dad likes tea'), isTrue);
+      expect(find.textContaining('Imported'), findsOneWidget);
+
+      // Pasted text works without any file.
+      await _pump(tester, 40);
+      await _tap(tester, find.byKey(const Key('notebook-import')));
+      await tester.enterText(find.byKey(const Key('import-text')), '## Goals and questions\n- Wants a calmer 2027\n');
+      await _tap(tester, find.byKey(const Key('import-confirm')));
+      expect(store.notes.any((n) => n.text == 'Wants a calmer 2027' && n.section == NotebookSection.goals), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('loading the saved file says so when there is none', (tester) async {
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      await _tap(tester, find.byKey(const Key('notebook-import')));
+      await _tapIO(tester, find.byKey(const Key('import-load-file')));
+      expect(find.textContaining('no saved notebook file'), findsOneWidget);
+    });
+
+    testWidgets('Forget everything deletes the notebook, summary, chats and the text file', (tester) async {
+      await seed();
+      final chat = await store.currentChatId();
+      await store.addMessage(chat, 'user', 'hi');
+      File('${notebookDir.path}/notebook.md').writeAsStringSync('# Notebook');
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      await _tap(tester, find.byKey(const Key('memory-forget')));
+      expect(find.textContaining('deletes the whole notebook'), findsOneWidget);
+      await _tapIO(tester, find.byKey(const Key('forget-confirm')));
+      expect(store.notes, isEmpty);
+      expect(store.meta, isEmpty);
+      expect(store.msgs, isEmpty);
+      expect(File('${notebookDir.path}/notebook.md').existsSync(), isFalse);
+      await _toTop(tester);
+      expect(find.byKey(const Key('memory-empty')), findsOneWidget);
+    });
+
+    testWidgets('cancelling Forget everything keeps the notebook', (tester) async {
+      await seed();
       await boot(tester);
       await _go(tester, Routes.memories);
       await _tap(tester, find.byKey(const Key('memory-forget')));
       await _tap(tester, find.text('Cancel'));
-      expect(store.mems.length, 1);
-      expect(find.text('keep me'), findsOneWidget);
+      expect(store.notes.length, 2);
+      expect(find.text('The flat faces south-east'), findsOneWidget);
+    });
+
+    testWidgets('a broken store shows a message instead of crashing', (tester) async {
+      AssistantStore.instance = _BrokenStore();
+      await boot(tester);
+      await _go(tester, Routes.memories);
+      expect(find.textContaining('not available'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
+}
+
+class _BrokenStore extends FakeAssistantStore {
+  @override
+  Future<List<NoteEntry>> listNotes() async => throw StateError('db down');
 }
 
 /// Marks the privacy notice as accepted, as the user would on first open.
 abstract final class LocalNoticeAck {
   static Future<void> ack() async {
     final p = await SharedPreferences.getInstance();
-    await p.setBool('ai.notice_ack.v1', true);
+    await p.setBool('ai.notice_ack.v2', true);
   }
 }

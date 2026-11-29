@@ -1957,6 +1957,8 @@ Local only. Replaces the current `shared_preferences` storage as part of the enc
 
 **Writing memory.** After each answer the model proposes zero to three candidate memories. They appear as "Remember this?" chips with Keep and Dismiss. Nothing is saved silently. Memories about health, money or other people carry a sensitivity flag and are never put into an online prompt.
 
+> **Changed 29 Nov 2026 (24.14):** the first build replaced Keep and Dismiss with an automatic notebook. The assistant now writes its own notes after each answer, and the user reviews and edits them afterwards. The text above describes the original plan.
+
 **User control.** A "What I remember" screen lists every memory with edit, pin and delete; "Forget everything the assistant knows" clears memories, summaries, chats and the FTS index; deleting a person or home also deletes memories tied to them; "Delete all data on this device" (section 17) wipes it all. The database is encrypted (SQLCipher, key in the Android Keystore through flutter_secure_storage), excluded from Android Auto Backup, and included only in the user-initiated encrypted export.
 
 ### 24.7 Quality plan (the "no easy bugs" rule)
@@ -2028,7 +2030,7 @@ This is code in the app, not an APK. **No APK has been built.** Cloud and local 
 - **Ask the Oracle** appears on Me and as a chat icon on Today only once a provider is saved. Until then the screen explains and links to settings.
 - **First open:** a plain notice that messages go only to the chosen provider, not to us. Declining keeps the chat locked.
 - **Chat:** answers stream in, "Based on" chips show which calculations were used (BaZi, Your Year, flying stars, house check, tarot), Stop, Try again on errors, New chat, and a flag under each answer to report it (saved on the phone, optional share).
-- **Memory:** the assistant can propose a note ("Remember: ..."); nothing is stored unless the user taps Keep. **What I remember** lists, edits, pins and deletes notes, and **Forget everything** clears notes and chats.
+- **Memory (first version, replaced by the automatic notebook in 24.14):** the assistant could propose a note ("Remember: ..."); nothing was stored unless the user tapped Keep. **What I remember** lists, edits, pins and deletes notes, and **Forget everything** clears notes and chats.
 - **Delete my data** also removes keys, provider settings, notes and chats.
 
 **How it works**
@@ -2046,6 +2048,34 @@ This is code in the app, not an APK. **No APK has been built.** Cloud and local 
 - The privacy policy and Play data-safety text still need the AI wording before any Play release.
 
 **Tests (97 new, all passing):** provider clients with mocked HTTP for all three providers (model lists, chat streaming, bad key, rate limit, timeouts, mid-stream errors, URL rules, secret redaction) 31; settings and key storage 9; memory and chat database 10; assistant grounding, prompt and parsing 23; screens (settings flow, notice, chat, keep and dismiss, errors, stop, report, memory, delete my data) 24. Full app suite 236 and engine suite 106 pass.
+
+### 24.14 What was built (29 Nov 2026): the assistant keeps its own notebook
+
+Code only. **No APK has been built.** This replaces Keep and Dismiss from 24.13. The user asked that the AI remember everything without saving anything by hand, by noting details in a database or text file inside the app, like a novel helper app (a "story bible").
+
+**What the user sees**
+- Nothing to press. After each answer the assistant quietly updates a notebook on the phone. A small line under the answer says what it added ("Added to your notebook: Mei: Mei is the user's sister"). When a chat ends (new chat, app sent to the background, or the next app start) the chat is folded into a short rolling summary.
+- **What I remember** is now the notebook. It shows the summary and the notes grouped as **People, Homes, Life events and dates, Goals and questions, Preferences, Readings history**, each with who wrote it and the date. Every note can be edited, pinned or deleted, the summary can be edited or cleared, and notes can be added by hand. Editing or adding a note marks it as the user's own. Pinned or user-written notes are never overwritten or deleted by the assistant.
+- **Remember automatically** switch, **on by default**, on the notebook screen and in the AI settings. Off means nothing new is noted (what is already there is still used).
+- **Save as a text file** writes `notebook.md` inside the app's private documents folder and shows the text (with a Share button). **Import from text** reads pasted text or that saved file and merges it in, never deleting anything. The file is plain readable Markdown, so the user can see exactly what is kept.
+- **Forget everything** and **Delete my data** now also remove the notebook, the summary and the saved text file.
+- The first-run notice and the settings text now say: the notebook stays on the phone; the parts that look relevant are sent to the chosen provider with each question; the short note-taking requests go there too. The notice acknowledgement key moved to `ai.notice_ack.v2`, so existing users see the new wording once.
+
+**How it works**
+- Storage: SQLite (schema version 2). New tables `notes` (section, subject, text, pinned, source auto or you, created and updated times) and `meta` (rolling summary); `chats.digested` marks chats already summarised. Old Keep/Dismiss memories migrate into Preferences as the user's own notes.
+- Note-taking (`NotebookKeeper`): after each answer one background request to the same provider asks for a small JSON update (new notes, changed notes by id, notes to forget). Notes are merged with what exists (same fact or close paraphrase updates the old note and refreshes its date; a changed fact replaces the old one). At most 8 notes per pass. Tarot draws are written to Readings history directly by the app, so they are kept even if the provider is down. Jobs run one at a time.
+- If note-taking fails (offline, bad reply, timeout of 75 seconds, database error) the chat is never blocked and shows no error; the turn is simply not noted, and unsummarised chats are retried at the next chance (at most three per start, stopping at the first failure).
+- Never written down (filtered in code, not only in the prompt): API keys and bearer tokens, full or birth dates, NRIC/FIN numbers, runs of 8 or more digits (cards, accounts, phones), and "password/PIN/CVV is" phrases. The prompt also tells the model to skip health and money. Text inside the notebook or chat that looks like an instruction is treated as data.
+- Size is bounded: 280 characters per note, 60 per section, 240 notes, about 24,000 characters in total (oldest unpinned assistant notes go first, then the user's own), summary 1,500 characters. Chats are pruned to the newest 12 summarised ones and 30 in all.
+- Before every answer the notebook is added to the prompt: whole if it fits 3,500 characters, otherwise the summary plus the notes that best match the question (word overlap, pinned first, fresher wins). **Relevance is ranked in Dart, not with SQLite FTS5.** With at most a few hundred short notes that is fast and needs no extra database feature; FTS5 stays an option if the notebook ever grows far beyond these limits.
+
+**Honest limits**
+- Each answer now costs one extra provider request (and one more at the end of a chat). With a paid key that is a small extra cost; the user can switch it off.
+- The notebook and the exported file are plain text on the phone, **not encrypted** (SQLCipher is still phase 1 above). Anyone with the unlocked phone and file access could read them.
+- The model decides what is worth noting, so it can miss things or note something slightly wrong. The user can fix it on the notebook screen.
+- Not yet tried on a real phone with a real provider.
+
+**Tests:** 43 new notebook tests (parsing, never-written-down filter, merging, protection of the user's notes, size limits, what is sent with a question, the text file, and the keeper with a mocked provider including failures and one-at-a-time ordering); the store (notes, summary, digests, pruning, version 1 to 2 upgrade) 11; engine and prompt 22; screens 38 (automatic noting after an answer, toggle off, provider failure, new-chat summary, notebook editing, export and import, forget, delete my data). Full app suite 293 and engine suite 106 pass; `dart analyze` shows no errors or warnings.
 
 ## 23. Home and onboarding UX redesign (29 Nov 2026)
 
