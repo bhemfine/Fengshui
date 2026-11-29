@@ -29,4 +29,17 @@ abstract final class AppColors {
   static const navFill = Color(0xF7090D20); // rgba(9,13,32,.97)
   static const scrim = Color(0x99050814); // rgba(5,8,20,.6)
   static const hairline = Color(0x2EBFA577); // rgba(191,165,119,.18)
+
+  /// Placeholder text in fields (7:1 on the field fill).
+  static const hint = Color(0xFFA39D90);
+
+  /// Field and control edges: 3:1 against ink and the field fill (WCAG 1.4.11),
+  /// still the same champagne gold.
+  static const goldEdge = Color(0x9EBFA577); // gold at 62%
+
+  /// Round icon-button fill (cardFill a little more transparent).
+  static const iconFill = Color(0xCC121836);
+
+  /// Destructive actions: a quiet ox-red edge with an apricot label (9.9:1).
+  static const danger = ox2;
 }

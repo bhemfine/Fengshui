@@ -577,7 +577,7 @@ class _Front extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: InkText.display(
-                  size: 8,
+                  size: 11,
                   height: 1.05,
                   letterSpacing: 0.2,
                 ),

@@ -116,6 +116,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _delete() {
+    var busy = false;
     showDialog<void>(
       context: context,
       barrierColor: AppColors.scrim,
@@ -138,19 +139,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: InkText.body(),
               ),
               const SizedBox(height: 12),
-              MidnightButton(
-                label: 'Delete everything stored',
-                onPressed: () async {
-                  await deleteAllUserData();
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                  if (mounted) {
-                    setState(() => _notifyOn = false);
-                    showInkSnack(
-                      context,
-                      'Saved data on this phone was deleted.',
-                    );
-                  }
-                },
+              StatefulBuilder(
+                builder: (ctx2, setLocal) => DangerButton(
+                  label: 'Delete everything stored',
+                  busy: busy,
+                  onPressed: () async {
+                    setLocal(() => busy = true);
+                    await deleteAllUserData();
+                    if (ctx.mounted) Navigator.of(ctx).pop();
+                    if (mounted) {
+                      setState(() => _notifyOn = false);
+                      showInkSnack(
+                        context,
+                        'Saved data on this phone was deleted.',
+                      );
+                    }
+                  },
+                ),
               ),
               const SizedBox(height: 8),
               GhostButton(
@@ -262,7 +267,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         nav(
           'Family',
           '${shortName(partner)} — partner, Kua ${partner.kua.kua}',
-          () => showInkSnack(context, 'Partner details cannot be changed in the app yet.'),
+          () => showInkSnack(
+            context,
+            'Partner details cannot be changed in the app yet.',
+          ),
         ),
         InkstoneCard(
           child: Column(
@@ -272,18 +280,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Text('Free', style: InkText.body(weight: FontWeight.w600)),
                 true,
               ),
-              row(
-                Text('Notifications', style: InkText.body()),
-                LinkButton(
-                  label: _loaded
-                      ? (_notifyOn
-                            ? 'Daily card at $_timeLabel'
-                            : 'Off — tap to turn on')
-                      : '…',
-                  center: false,
-                  onPressed: _toggleNotify,
+              // One node for TalkBack: "Daily card reminder, Off, switch".
+              MergeSemantics(
+                child: row(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Daily card reminder', style: InkText.body()),
+                      Text(
+                        _loaded
+                            ? (_notifyOn ? 'On, at $_timeLabel' : 'Off')
+                            : '…',
+                        style: InkText.small,
+                      ),
+                    ],
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Switch(
+                      key: const Key('me-notify-switch'),
+                      value: _notifyOn,
+                      activeThumbColor: AppColors.ink,
+                      activeTrackColor: AppColors.gold2,
+                      inactiveThumbColor: AppColors.ivory2,
+                      inactiveTrackColor: AppColors.field,
+                      trackOutlineColor: const WidgetStatePropertyAll(
+                        AppColors.goldEdge,
+                      ),
+                      onChanged: _loaded ? (_) => _toggleNotify() : null,
+                    ),
+                  ),
+                  false,
                 ),
-                false,
               ),
               row(
                 Text('Reminder time', style: InkText.body()),

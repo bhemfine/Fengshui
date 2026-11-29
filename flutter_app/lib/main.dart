@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'ai/ai_settings.dart';
 import 'ai/notebook_keeper.dart';
@@ -14,6 +16,14 @@ import 'data/onboarding.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Fonts are bundled in assets/fonts. Never download them: the app promises
+  // to work offline and not to call out to Google on its own.
+  GoogleFonts.config.allowRuntimeFetching = false;
+  LicenseRegistry.addLicense(() async* {
+    for (final f in const ['CormorantSC', 'SourceSerif4']) {
+      yield LicenseEntryWithLineBreaks([f], await rootBundle.loadString('assets/fonts/OFL-$f.txt'));
+    }
+  });
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
     unawaited(CrashLogStore.recordFlutter(details));

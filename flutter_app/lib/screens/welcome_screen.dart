@@ -31,18 +31,19 @@ class WelcomeScreen extends StatelessWidget {
           child: Column(
             children: [
               _Point(
-                glyph: '✦',
+                glyph: Icons.auto_awesome_outlined,
                 title: 'Calculated',
                 text: 'Almanac, BaZi and Kua come from your birth details.',
               ),
               _Point(
-                glyph: '◎',
+                glyph: Icons.home_outlined,
                 title: 'Your home',
-                text: 'Facing, Flying Stars and your floor plan, kept on this phone.',
+                text:
+                    'Facing, Flying Stars and your floor plan, kept on this phone.',
                 top: true,
               ),
               _Point(
-                glyph: '谭',
+                glyph: Icons.lock_outline,
                 title: 'Private',
                 text: 'No account. Your details stay on this phone.',
                 top: true,
@@ -73,7 +74,7 @@ class _Point extends StatelessWidget {
     required this.text,
     this.top = false,
   });
-  final String glyph;
+  final IconData glyph;
   final String title;
   final String text;
   final bool top;
@@ -98,10 +99,7 @@ class _Point extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.goldDim),
             ),
-            child: Text(
-              glyph,
-              style: InkText.display(size: 18, color: AppColors.gold2),
-            ),
+            child: Icon(glyph, size: 20, color: AppColors.gold2),
           ),
         ),
         const SizedBox(width: 12),
@@ -197,27 +195,30 @@ class _SealState extends State<_Seal> with SingleTickerProviderStateMixin {
                 color: AppColors.ink2,
                 border: Border.all(color: AppColors.gold2),
               ),
+              // The seal is a logo: it keeps its size whatever the text size.
               child: ExcludeSemantics(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '命',
-                      style: InkText.body(
-                        size: 40,
-                        color: AppColors.ivory,
-                        height: 1,
+                child: MediaQuery.withNoTextScaling(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '命',
+                        style: InkText.body(
+                          size: 40,
+                          color: AppColors.ivory,
+                          height: 1,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'Oracle',
-                      style: InkText.display(
-                        size: 11,
-                        color: AppColors.gold2,
-                        letterSpacing: 1.0,
+                      Text(
+                        'Oracle',
+                        style: InkText.display(
+                          size: 11,
+                          color: AppColors.gold2,
+                          letterSpacing: 1.0,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),

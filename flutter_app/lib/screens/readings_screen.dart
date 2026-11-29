@@ -18,22 +18,22 @@ class ReadingsScreen extends StatelessWidget {
 
   Widget _build(BuildContext context, bool ai) {
     final rows = [
-      ('✧', 'Tarot', 'Ask a question, draw one or three cards', Routes.tarot),
-      ('四', 'Your BaZi', 'Four pillars, calculated', Routes.bazi),
-      ('◐', 'Your year', 'Zodiac, Tai Sui and lucky lists', Routes.yearly),
+      (Icons.style_outlined, 'Tarot', 'Ask a question, draw one or three cards', Routes.tarot),
+      (Icons.view_column_outlined, 'Your BaZi', 'Four pillars, calculated', Routes.bazi),
+      (Icons.calendar_month_outlined, 'Your year', 'Zodiac, Tai Sui and lucky lists', Routes.yearly),
       (
-        '∞',
+        Icons.favorite_border,
         'Compatibility',
         '${shortName(mainUser)} and ${shortName(partner)}',
         Routes.compatibility,
       ),
       (
-        '問',
+        Icons.forum_outlined,
         'Ask the Oracle',
         ai ? 'Chat about your year, home and cards' : 'Set up with your own AI key first',
         ai ? Routes.assistant : Routes.aiSettings,
       ),
-      ('✋', 'Palm reading', 'Example only — not a real reading yet', Routes.palm),
+      (Icons.back_hand_outlined, 'Palm reading', 'Example only — not a real reading yet', Routes.palm),
     ];
     return InkstoneScaffold(
       children: [
@@ -65,7 +65,7 @@ class _NavRow extends StatelessWidget {
     required this.sub,
     required this.onTap,
   });
-  final String glyph;
+  final IconData glyph;
   final String title;
   final String sub;
   final VoidCallback onTap;
@@ -98,10 +98,7 @@ class _NavRow extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.goldDim),
                     ),
-                    child: Text(
-                      glyph,
-                      style: InkText.display(size: 18, color: AppColors.gold2),
-                    ),
+                    child: Icon(glyph, size: 20, color: AppColors.gold2),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

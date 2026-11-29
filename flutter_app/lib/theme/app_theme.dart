@@ -12,7 +12,7 @@ ThemeData buildInkTheme() {
     onPrimary: AppColors.ivory,
     secondary: AppColors.gold,
     onSecondary: AppColors.ink,
-    error: AppColors.ox,
+    error: AppColors.care,
     onError: AppColors.ivory,
     outline: AppColors.goldDim,
   );
@@ -37,11 +37,25 @@ ThemeData buildInkTheme() {
       fillColor: AppColors.field,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-      hintStyle: InkText.body(size: 15, color: const Color(0xFFA39D90)),
+      hintStyle: InkText.body(size: 15, color: AppColors.hint),
       labelStyle: InkText.body(size: 15, color: AppColors.ivory2),
+      floatingLabelStyle: InkText.body(size: 15, color: AppColors.gold2),
+      helperStyle: InkText.body(size: 14, color: AppColors.ivory2),
+      helperMaxLines: 3,
+      // Errors in apricot (9.9:1), next to the field, never ox red text (2.2:1).
+      errorStyle: InkText.body(size: 14, color: AppColors.care),
+      errorMaxLines: 3,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.goldDim),
+        borderSide: const BorderSide(color: AppColors.goldEdge),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.care),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.care, width: 1.6),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),

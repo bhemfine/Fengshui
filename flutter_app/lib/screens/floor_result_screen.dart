@@ -23,7 +23,9 @@ class FloorResultScreen extends StatefulWidget {
 
 class _FloorResultScreenState extends State<FloorResultScreen> {
   final _scan = HdbScanController();
-  bool _done = false;
+  // The reading is shown at once; the scan over the drawing is decoration only
+  // and never holds the result back.
+  bool _done = true;
   int? _sel;
   SavedPlan? _saved;
 
@@ -327,10 +329,7 @@ class _FloorResultScreenState extends State<FloorResultScreen> {
             LinkButton(
               label: 'Scan again',
               onPressed: () {
-                setState(() {
-                  _done = false;
-                  _sel = null;
-                });
+                setState(() => _sel = null);
                 _scan.scan();
               },
             ),

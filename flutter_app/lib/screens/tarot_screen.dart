@@ -532,6 +532,7 @@ class _Setup extends StatelessWidget {
             style: InkText.body(size: 15),
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(
+              labelText: 'Your question (optional)',
               hintText: 'What should I focus on this week?',
             ),
           ),
@@ -558,7 +559,7 @@ class _CollapsedChip extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xCC121836),
+          color: AppColors.iconFill,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.goldDim),
         ),

@@ -202,6 +202,23 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   }
 
   Future<void> _removeKey() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierColor: AppColors.scrim,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.panel,
+        title: Text('Remove the ${_provider.label} key?', style: InkText.h2),
+        content: Text(
+          'The key is deleted from this phone. Ask the Oracle stops working until you paste a key again.',
+          style: InkText.body(),
+        ),
+        actions: [
+          LinkButton(label: 'Keep it', onPressed: () => Navigator.of(ctx).pop(false)),
+          DangerButton(key: const Key('ai-remove-confirm'), label: 'Remove', expand: false, onPressed: () => Navigator.of(ctx).pop(true)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     await AiSettingsStore.instance.removeKey(_provider);
     if (!mounted) return;
     setState(() {

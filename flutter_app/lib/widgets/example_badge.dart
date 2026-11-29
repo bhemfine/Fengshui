@@ -55,22 +55,24 @@ class InkChip extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
         button: true,
         selected: selected,
+        // The fill is on the Material itself so the ripple shows on top of it.
         child: Material(
-          type: MaterialType.transparency,
+          color: selected ? AppColors.gold2 : AppColors.cardFill,
+          shape: StadiumBorder(side: BorderSide(color: selected ? AppColors.gold2 : AppColors.goldEdge)),
+          clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(999),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              decoration: BoxDecoration(
-                color: selected ? AppColors.gold2 : AppColors.cardFill,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: selected ? AppColors.gold2 : AppColors.goldDim),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(label,
+                      style: InkText.body(
+                          size: 15, weight: FontWeight.w600, color: selected ? AppColors.ink : AppColors.ivory2, height: 1.3)),
+                ),
               ),
-              child: Text(label,
-                  style: InkText.body(
-                      size: 15, weight: FontWeight.w600, color: selected ? AppColors.ink : AppColors.ivory2, height: 1.3)),
             ),
           ),
         ),

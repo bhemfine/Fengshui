@@ -61,3 +61,7 @@ flutter:
     - assets/content/tarot/classifier.json
     - assets/content/tarot/spreads.json
     - assets/tarot/
+    # Cormorant SC and Source Serif 4 (SIL OFL 1.1), bundled so the app looks
+    # right offline and never fetches fonts from Google at runtime.
+    # google_fonts finds them by file name (Family-Weight.ttf).
+    - assets/fonts/

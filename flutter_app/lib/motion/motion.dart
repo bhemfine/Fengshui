@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 /// Motion tokens (DESIGN §7.2).
 abstract final class Motion {
   static const screenEnter = Duration(milliseconds: 220);
+
+  /// Going back is quicker than arriving.
+  static const screenExit = Duration(milliseconds: 150);
   static const countUp = Duration(milliseconds: 480);
   static const floorScan = Duration(milliseconds: 2500);
   static const tarotShuffle = Duration(milliseconds: 1900);

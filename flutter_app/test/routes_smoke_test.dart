@@ -64,4 +64,21 @@ void main() {
       );
     }
   }
+
+  // Large text on a small phone (largest Android font size):
+  // nothing may overflow or throw.
+  for (final p in paths) {
+    testWidgets('route $p builds at 360x740 with text at 2x', (tester) async {
+      tester.view.physicalSize = const Size(360, 740);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(const InkstoneApp());
+      appRouter.go(p);
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byType(InkstoneApp), findsOneWidget);
+    });
+  }
 }

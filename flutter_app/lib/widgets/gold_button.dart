@@ -190,6 +190,53 @@ class GhostButton extends StatelessWidget {
   }
 }
 
+/// For actions that delete something: a quiet ox-red edge and an apricot
+/// label, so it never looks like the main (gold) action. While [busy] it
+/// shows progress and cannot be tapped twice.
+class DangerButton extends StatelessWidget {
+  const DangerButton({super.key, required this.label, this.onPressed, this.busy = false, this.expand = true});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final bool busy;
+  final bool expand;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(14);
+    final enabled = onPressed != null && !busy;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: busy ? '$label, working' : null,
+      child: Opacity(
+        opacity: onPressed != null ? 1 : 0.5,
+        child: Material(
+          color: AppColors.danger.withValues(alpha: 0.14),
+          shape: RoundedRectangleBorder(borderRadius: radius, side: const BorderSide(color: AppColors.danger, width: 1.2)),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: enabled ? onPressed : null,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 50),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+              child: busy
+                  ? const Center(
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.care),
+                      ),
+                    )
+                  : _ButtonLabel(label: label, icon: null, expand: expand, color: AppColors.care),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Underlined text button (champagne by default).
 class LinkButton extends StatelessWidget {
   const LinkButton({super.key, required this.label, this.onPressed, this.color = AppColors.gold2, this.center = true});
