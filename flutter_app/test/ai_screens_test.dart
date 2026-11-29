@@ -147,6 +147,8 @@ void main() {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
+    // The router is app-wide; start each test from Today, not where the last one ended.
+    appRouter.go(Routes.today);
     await tester.pumpWidget(const InkstoneApp());
     await _pump(tester, 2);
   }
@@ -345,9 +347,8 @@ void main() {
       await _tap(tester, find.byKey(const Key('notice-back')));
       expect(find.byKey(const Key('chat-input')), findsNothing);
       await _go(tester, Routes.assistant);
-      expect(find.byKey(const Key('chat-input')), findsNothing, reason: 'locked until the notice is accepted');
-      await _tap(tester, find.byKey(const Key('assistant-read-notice')));
-      expect(find.text('Before you chat'), findsOneWidget);
+      // The chat is its own full-screen page now, so opening it again asks again.
+      expect(find.text('Before you chat'), findsOneWidget, reason: 'locked until the notice is accepted');
       await _tap(tester, find.byKey(const Key('notice-continue')));
       expect(find.byKey(const Key('chat-input')), findsOneWidget);
       expect(find.byKey(const Key('assistant-privacy-line')), findsOneWidget);

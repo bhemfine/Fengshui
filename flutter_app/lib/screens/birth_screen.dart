@@ -93,7 +93,13 @@ class _BirthScreenState extends State<BirthScreen> {
     );
     await setMainUser(person);
     await markOnboardingComplete();
-    if (mounted) context.go(Routes.today);
+    if (!mounted) return;
+    // Opened from Me ("Edit birth details"): go back there. First run: on to Today.
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(Routes.today);
+    }
   }
 
   Widget _field(String label, Widget input) => Padding(

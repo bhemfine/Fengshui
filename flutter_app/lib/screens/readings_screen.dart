@@ -34,7 +34,7 @@ class ReadingsScreen extends StatelessWidget {
             glyph: r.$1,
             title: r.$2,
             sub: r.$3,
-            onTap: () => context.go(r.$4),
+            onTap: () => context.push(r.$4),
           ),
         const SizedBox(height: 12),
         Text(

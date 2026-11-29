@@ -93,6 +93,9 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
   static Future<void> _digest(AssistantStore store, {int? chatId, int? except}) async {
     try {
       if (!AutoRemember.enabled.value) return;
+      // Nothing is sent for summarising until the user has accepted the notice
+      // that explains it (an upgraded user sees the new wording first).
+      if (await LocalStore.instance.loadBool(assistantNoticeKey) != true) return;
       final cfg = await AiSettingsStore.instance.resolve();
       if (cfg == null) return;
       final keeper = NotebookKeeper(store: store, client: aiClientFactory(cfg));
@@ -152,7 +155,6 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
         _ready = true;
       });
       _jump();
-      unawaited(_digest(_store, except: id));
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -164,6 +166,9 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     }
     final acked = await LocalStore.instance.loadBool(assistantNoticeKey);
     if (acked != true && mounted) await _showNotice();
+    // Earlier chats that were never summarised are folded in only after the notice.
+    final id = _chatId;
+    if (id != null) unawaited(_digest(_store, except: id));
   }
 
   Future<void> _readNotice() async {
@@ -215,13 +220,15 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       // Keep the chat locked until the notice is accepted, even if this screen is
       // kept alive in its tab and shown again later.
       setState(() => _noticePending = true);
-      context.go(Routes.today);
+      context.canPop() ? context.pop() : context.go(Routes.today);
     }
   }
 
   void _jump() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      // The list may not be laid out yet (route still opening, dialog on top).
+      if (!mounted || !_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
     });
   }
 
@@ -249,6 +256,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     final chatId = _chatId;
     if (text.isEmpty || _sending || chatId == null) return;
     final cfg = await AiSettingsStore.instance.resolve();
+    if (!mounted) return;
     if (cfg == null) {
       setState(() => _error = 'Set up an AI provider first.');
       return;
@@ -434,11 +442,11 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                     const SizedBox(width: 8),
                     Expanded(child: Text('Ask the Oracle', style: InkText.topBar, maxLines: 1, overflow: TextOverflow.ellipsis)),
                     if (configured) ...[
-                      InkIconButton(key: const Key('open-memories'), icon: Icons.bookmark_border, semanticLabel: 'What I remember', onTap: () => context.go(Routes.memories)),
+                      InkIconButton(key: const Key('open-memories'), icon: Icons.bookmark_border, semanticLabel: 'What I remember', onTap: () => context.push(Routes.memories)),
                       const SizedBox(width: 6),
                       InkIconButton(key: const Key('new-chat'), icon: Icons.add_comment_outlined, semanticLabel: 'New chat', onTap: _sending ? null : _newChat),
                       const SizedBox(width: 6),
-                      InkIconButton(key: const Key('open-ai-settings'), icon: Icons.tune, semanticLabel: 'AI settings', onTap: () => context.go(Routes.aiSettings)),
+                      InkIconButton(key: const Key('open-ai-settings'), icon: Icons.tune, semanticLabel: 'AI settings', onTap: () => context.push(Routes.aiSettings)),
                     ],
                   ],
                 ),
@@ -465,7 +473,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
               style: InkText.body(size: 15),
             ),
             const SizedBox(height: 12),
-            MidnightButton(key: const Key('assistant-setup'), label: 'Open AI assistant settings', onPressed: () => context.go(Routes.aiSettings)),
+            MidnightButton(key: const Key('assistant-setup'), label: 'Open AI assistant settings', onPressed: () => context.push(Routes.aiSettings)),
           ],
         ),
       ),
@@ -649,7 +657,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
               if (_failedQuestion != null)
                 Expanded(child: GhostButton(key: const Key('assistant-retry'), label: 'Try again', onPressed: () => _send(retry: _failedQuestion))),
               if (_failedQuestion != null) const SizedBox(width: 10),
-              Expanded(child: GhostButton(key: const Key('assistant-to-settings'), label: 'AI settings', onPressed: () => context.go(Routes.aiSettings))),
+              Expanded(child: GhostButton(key: const Key('assistant-to-settings'), label: 'AI settings', onPressed: () => context.push(Routes.aiSettings))),
             ],
           ),
         ],

@@ -77,12 +77,26 @@ class _ListingRenderViewState extends State<ListingRenderView> {
     return '$r';
   }
 
+  // The poll timer can fire again while a slow phone is still answering the
+  // last check; only one check runs at a time, so the result is reported once.
+  bool _checking = false;
+
   Future<void> _check() async {
-    if (_done) return;
+    if (_done || _checking) return;
+    _checking = true;
+    try {
+      await _checkOnce();
+    } finally {
+      _checking = false;
+    }
+  }
+
+  Future<void> _checkOnce() async {
     String text = '';
     try {
       text = _str(await _c.runJavaScriptReturningResult('document.body ? document.body.innerText : ""'));
     } catch (_) {}
+    if (_done || !mounted) return;
     final challenge =
         text.contains('Verify you are human') ||
         text.contains('Just a moment') ||

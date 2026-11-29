@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
@@ -235,6 +237,16 @@ void main() {
       expect(client.lastSystem, contains('Sam: Likes soft colours'));
       expect(client.lastMessages!.map((m) => m.role), ['user', 'assistant', 'user']);
       expect(client.lastMessages!.last.content, 'second question');
+    });
+
+    test('Stop works at once even before the provider sends anything', () async {
+      client.hold = Completer<void>(); // a model that is still loading
+      final cancel = CancelToken();
+      final f = session.send(chat, 'hello?', cancel: cancel);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      cancel.cancel();
+      await expectLater(f.timeout(const Duration(seconds: 1)), throwsA(isA<AiException>()));
+      client.hold!.complete();
     });
 
     test('a broken notebook never stops an answer', () async {

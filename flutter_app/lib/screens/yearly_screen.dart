@@ -35,7 +35,7 @@ class _YearlyScreenState extends State<YearlyScreen> {
           children: [
             _YearSeg(
               onDay: () => context.go(Routes.today),
-              onMonth: () => context.go(Routes.monthly),
+              onMonth: () => context.replace(Routes.monthly),
             ),
             const SizedBox(height: 10),
             ScreenTitle(

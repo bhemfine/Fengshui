@@ -82,7 +82,7 @@ class BaziScreen extends StatelessWidget {
         InkstoneCard(
           key: const Key('bazi-zodiac'),
           title: 'Zodiac · ${z.name} ${z.pillar.chinese}',
-          onTap: () => context.go(Routes.yearly),
+          onTap: () => context.push(Routes.yearly),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

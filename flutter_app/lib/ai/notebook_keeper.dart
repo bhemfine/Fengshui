@@ -98,13 +98,23 @@ class NotebookKeeper {
 
   Notebook get _book => Notebook(store, now: _now);
 
+  /// Thrown inside a job when the notebook was wiped while it was running.
+  static final _wiped = StateError('notebook wiped during note-taking');
+
+  void _stillValid(int epoch) {
+    if (store.epoch != epoch) throw _wiped;
+  }
+
   /// After an answer: note what the user just told us (and any tarot draw).
   Future<NotebookChange> afterTurn(int chatId, String question, String answer, {List<String> readings = const []}) {
+    // Read now, not when the job starts: a wipe while it waits in the queue counts too.
+    final epoch = store.epoch;
     return _enqueue(() async {
       var change = const NotebookChange();
       try {
         // A tarot draw is a fact the app knows for sure, so it is noted directly.
         if (readings.isNotEmpty) {
+          _stillValid(epoch);
           change = await _book.apply(Extraction(
             upserts: [for (final r in readings) NoteDraft(section: NotebookSection.readings, subject: 'Tarot', text: r)],
           ));
@@ -121,6 +131,7 @@ class NotebookKeeper {
         final raw = await _ask(extractionSystemPrompt(endOfChat: false), user.toString());
         final x = parseExtraction(raw);
         if (x == null) return NotebookChange(added: change.added, updated: change.updated, removed: change.removed, failed: true);
+        _stillValid(epoch);
         final c = await book.apply(Extraction(upserts: x.upserts, forget: x.forget));
         return NotebookChange(
           added: [...change.added, ...c.added],
@@ -137,11 +148,13 @@ class NotebookKeeper {
   /// When a chat ends: fold it into the rolling summary, note anything missed,
   /// mark it digested and prune old chats. Returns false if it did not work (so it is tried again).
   Future<bool> endChat(int chatId) {
+    final epoch = store.epoch;
     return _enqueue(() async {
       try {
         final msgs = await store.messages(chatId);
         final said = msgs.where((m) => m.role == 'user').toList();
         if (said.isEmpty) {
+          _stillValid(epoch);
           await store.markChatDigested(chatId);
           return true;
         }
@@ -162,8 +175,11 @@ class NotebookKeeper {
         final raw = await _ask(extractionSystemPrompt(endOfChat: true), user.toString());
         final x = parseExtraction(raw);
         if (x == null || x.summary == null) return false;
+        _stillValid(epoch);
         await book.apply(Extraction(upserts: x.upserts, forget: x.forget));
+        _stillValid(epoch);
         await book.setSummary(x.summary!);
+        _stillValid(epoch);
         await store.markChatDigested(chatId);
         await store.pruneChats(
           keepDigested: NotebookLimits.keepDigestedChats,

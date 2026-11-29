@@ -45,6 +45,16 @@ class AssistantStore {
 
   final DbOpener _open;
   Database? _db;
+
+  /// Goes up by one on every wipe ("Forget everything", "Delete my data").
+  /// Background note-taking reads it when it starts and checks it again
+  /// before writing, so a request that was still running cannot put the
+  /// deleted notes or summary back.
+  int get epoch => _epoch;
+  int _epoch = 0;
+
+  /// Called by every wipe before it deletes anything.
+  void markWiped() => _epoch++;
   Future<Database>? _opening;
 
   static Future<Database> _openDefault() async =>
@@ -331,6 +341,7 @@ class AssistantStore {
 
   /// "Forget everything": the notebook, chats, messages and reports.
   Future<void> forgetEverything() async {
+    markWiped();
     final db = await _database;
     await db.transaction((t) async {
       for (final tbl in const ['notes', 'meta', 'messages', 'chats', 'reports']) {
@@ -341,6 +352,7 @@ class AssistantStore {
 
   /// "Delete my data": remove the database file itself.
   Future<void> deleteDatabaseFile() async {
+    markWiped();
     try {
       await close();
       await deleteDatabase(p.join(await getDatabasesPath(), 'inkstone_assistant.db'));

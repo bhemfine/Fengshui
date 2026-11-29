@@ -136,7 +136,7 @@ class QuickCheckResultScreen extends StatelessWidget {
         const SizedBox(height: 14),
         MidnightButton(
           label: 'Floor reading (Flying Stars)',
-          onPressed: () => context.go(Routes.floorResult),
+          onPressed: () => context.push(Routes.floorResult),
         ),
         const SizedBox(height: 10),
         ButtonRow(
@@ -286,6 +286,6 @@ BaziChart _chartOf(KuaPerson p) => computeBazi(
   birthLocal: p.timeKnown
       ? p.birth
       : DateTime(p.birth.year, p.birth.month, p.birth.day, 12),
-  utcOffsetHours: 8,
+  utcOffsetHours: singaporeUtcOffsetHours(p.birth),
   hourKnown: p.timeKnown,
 );

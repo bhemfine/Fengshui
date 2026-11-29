@@ -8,7 +8,15 @@ class ContentRepo {
   ContentRepo._();
   static Future<AppContent>? _cache;
 
-  static Future<AppContent> load() => _cache ??= _load();
+  /// A failed load is not kept, so the next screen tries again.
+  static Future<AppContent> load() {
+    final c = _cache ??= _load();
+    c.catchError((Object _) {
+      if (identical(_cache, c)) _cache = null;
+      return c;
+    }).ignore();
+    return c;
+  }
 
   /// For tests: inject decoded JSON.
   static void setForTest(AppContent c) => _cache = Future.value(c);

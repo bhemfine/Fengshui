@@ -16,3 +16,4 @@ export 'src/zodiac_year.dart';
 export 'src/lucky.dart';
 export 'src/floor_element.dart';
 export 'src/plan_grid.dart';
+export 'src/sg_time.dart';

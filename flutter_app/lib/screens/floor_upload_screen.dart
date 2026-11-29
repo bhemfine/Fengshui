@@ -36,6 +36,9 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
 
   void _onHome() {
     if (!mounted) return;
+    // The home can be replaced from elsewhere (quick check, Delete my data),
+    // so the plan photo shown here is re-read too.
+    unawaited(_refreshPlan());
     setState(() {
       _deg = currentHome.value.facingDegrees.round();
       _rot = currentHome.value.planRotationDeg;
@@ -96,7 +99,9 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
       );
       if (!mounted) return;
       setState(() => _saved = p);
-      await _persist(example: false);
+      // A photo alone does not make the example home "yours": its facing,
+      // year and address are still the example's until a quick check replaces them.
+      await _persist();
     } catch (_) {
       if (mounted) {
         showInkSnack(
@@ -117,7 +122,7 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
     _t = Timer(Duration(milliseconds: d), () {
       if (!mounted) return;
       setState(() => _reading = false);
-      context.go(Routes.floorResult);
+      context.push(Routes.floorResult);
     });
   }
 

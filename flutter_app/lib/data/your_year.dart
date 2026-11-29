@@ -23,7 +23,7 @@ class YourYear {
     final z = zodiacForBirth(birth);
     final chart = computeBazi(
       birthLocal: person.birth,
-      utcOffsetHours: 8,
+      utcOffsetHours: singaporeUtcOffsetHours(person.birth),
       hourKnown: person.timeKnown,
     );
     return YourYear._(

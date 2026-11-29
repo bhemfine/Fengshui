@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkstone/ai/ai_client.dart';
 import 'package:inkstone/ai/assistant_store.dart';
@@ -472,6 +474,27 @@ Hand written summary.
       await Future.wait([k.afterTurn(chat, 'a', 'b'), k.afterTurn(chat, 'c', 'd'), k.endChat(chat)]);
       expect(slow.calls, 3);
       expect(overlap, isFalse);
+    });
+
+    test('Forget everything while a note-taking request is running: nothing comes back', () async {
+      await store.addMessage(chat, 'user', 'We are choosing between two flats');
+      client.extractionHold = Completer<void>();
+      client.summaryReply = _notes([
+        {'section': 'goals', 'fact': 'Choosing between two flats'},
+      ], summary: 'They are choosing between two flats.');
+      client.extractionReply = _notes([
+        {'section': 'people', 'subject': 'Mei', 'fact': 'Mei is the user\'s sister'},
+      ]);
+      final ending = keeper.endChat(chat);
+      final turn = keeper.afterTurn(chat, 'Mei is my sister', 'Noted');
+      await Future<void>.delayed(Duration.zero);
+      await store.forgetEverything();
+      client.extractionHold!.complete();
+      expect(await ending, isFalse);
+      expect((await turn).failed, isTrue);
+      expect(store.notes, isEmpty);
+      expect(store.meta, isEmpty);
+      expect(store.digested, isEmpty);
     });
 
     test('end of chat: writes the rolling summary, marks the chat digested, prunes old chats', () async {
