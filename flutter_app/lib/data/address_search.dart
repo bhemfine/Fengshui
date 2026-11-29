@@ -4,7 +4,13 @@ import 'package:http/http.dart' as http;
 
 /// One address search hit.
 class AddressHit {
-  const AddressHit(this.label, this.lat, this.lon, {this.approximate = false, this.postcode});
+  const AddressHit(
+    this.label,
+    this.lat,
+    this.lon, {
+    this.approximate = false,
+    this.postcode,
+  });
   final String label;
 
   /// Six-digit postal code when the search result has one.
@@ -29,12 +35,14 @@ class AddressSearch {
   final http.Client _client;
   DateTime _last = DateTime.fromMillisecondsSinceEpoch(0);
 
-  static const userAgent = 'LumenFate/0.1 (com.inkstone.app; Android; feng shui facing check)';
+  static const userAgent =
+      'LumenFate/0.1 (com.inkstone.app; Android; feng shui facing check)';
 
   Future<List<AddressHit>> search(String query) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
-    final wait = const Duration(milliseconds: 1100) - DateTime.now().difference(_last);
+    final wait =
+        const Duration(milliseconds: 1100) - DateTime.now().difference(_last);
     if (wait > Duration.zero) await Future<void>.delayed(wait);
     _last = DateTime.now();
     final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
@@ -60,8 +68,15 @@ List<AddressHit> parseNominatim(String body) {
         (x['display_name'] as String? ?? '').replaceAll(', Singapore', ''),
         double.parse(x['lat']! as String),
         double.parse(x['lon']! as String),
-        approximate: const {'postcode', 'road', 'residential', 'suburb', 'quarter', 'city'}
-                .contains(x['addresstype']) ||
+        approximate:
+            const {
+              'postcode',
+              'road',
+              'residential',
+              'suburb',
+              'quarter',
+              'city',
+            }.contains(x['addresstype']) ||
             x['type'] == 'postcode',
         postcode: _postcode(x['address']),
       ),
