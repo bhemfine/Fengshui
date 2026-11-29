@@ -2018,6 +2018,34 @@ Total for phases 0 to 5: about **4 to 5 weeks**. Phase 0 comes first and can be 
 
 Google AI Edge LiteRT-LM Gemma 4 page (sizes, speeds); Google Developers Blog, 19 May 2026; Gemma 4 launch posts, 2 Apr 2026 (Apache 2.0); ML Kit GenAI Prompt API device list and docs (updated 27 Oct 2026); Play for On-device AI (updated 16 Nov 2026); flutter_gemma and flutter_edge_ai on pub.dev; EmbeddingGemma model card; Play Console AI-Generated Content policy; OPPO Find X10 Pro Max specifications page.
 
+### 24.13 What was built (29 Nov 2026): bring your own AI, first version
+
+This is code in the app, not an APK. **No APK has been built.** Cloud and local servers work now; the on-device Gemma path (phases 0 to 2 above) is still future work.
+
+**What the user sees**
+- **Me page, "AI assistant settings" card.** Choose Claude, OpenRouter, or "Local or custom" (any OpenAI-compatible server such as Ollama or LM Studio, with an address field). Paste an API key (optional for a local server), tap **Test connection**, then **Choose model** from the provider's own list, or type a model id by hand if the list will not load. **Remove key** is there too.
+- **Ask Inkstone** appears on Me and as a chat icon on Today only once a provider is saved. Until then the screen explains and links to settings.
+- **First open:** a plain notice that messages go only to the chosen provider, not to us. Declining keeps the chat locked.
+- **Chat:** answers stream in, "Based on" chips show which calculations were used (BaZi, Your Year, flying stars, house check, tarot), Stop, Try again on errors, New chat, and a flag under each answer to report it (saved on the phone, optional share).
+- **Memory:** the assistant can propose a note ("Remember: ..."); nothing is stored unless the user taps Keep. **What I remember** lists, edits, pins and deletes notes, and **Forget everything** clears notes and chats.
+- **Delete my data** also removes keys, provider settings, notes and chats.
+
+**How it works**
+- Facts first: the app's engines run before the model, and the model only explains the results. First names and chart facts are sent; exact birth dates are not. Sample profile and sample home are flagged as samples.
+- Keys sit in the Android Keystore (flutter_secure_storage), never in shared preferences, logs or crash logs, and error messages never contain them.
+- Plain `http://` is allowed only for private or Tailscale addresses (10.x, 172.16 to 31.x, 192.168.x, 100.64.0.0/10, localhost, .local), with an on-screen warning. A public `http://` address is refused. Android's cleartext setting is not changed, because Dart's HttpClient ignores it and the in-app listing browser stays strict.
+- Model lists: Anthropic `/v1/models`, OpenRouter `/api/v1/models` (key checked through `/key`), OpenAI-compatible `/v1/models` with Ollama's `/api/tags` as fallback.
+- Timeouts: 20 s to connect, 90 s to the first token, 60 s idle while streaming.
+
+**Packages added:** flutter_secure_storage, sqflite, path; dev: sqflite_common_ffi.
+
+**Honest limits**
+- Memory and chat history are in plain SQLite on the phone, **not encrypted yet** (SQLCipher is phase 1 above).
+- The user's Tailscale Ollama server (100.64.0.1:11434) was not reachable from the build box, so the local path is covered by mocked HTTP only. Secure storage and SQLite have not run on a real phone yet; check both on the first build.
+- The privacy policy and Play data-safety text still need the AI wording before any Play release.
+
+**Tests (97 new, all passing):** provider clients with mocked HTTP for all three providers (model lists, chat streaming, bad key, rate limit, timeouts, mid-stream errors, URL rules, secret redaction) 31; settings and key storage 9; memory and chat database 10; assistant grounding, prompt and parsing 23; screens (settings flow, notice, chat, keep and dismiss, errors, stop, report, memory, delete my data) 24. Full app suite 236 and engine suite 106 pass.
+
 ## 23. Home and onboarding UX redesign (29 Nov 2026)
 
 This section is a **design proposal only**. No app behaviour has been changed for it, and no APK should be built until you explicitly say yes. It answers the v8 feedback that onboarding, pasting a listing, choosing a direction and uploading a floor plan feel messy, scattered, and full of fields.
