@@ -879,7 +879,7 @@ class _FacingPicker extends StatelessWidget {
                 : Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${value!.round()}° · ${r.label}', style: InkText.body(size: 17, color: AppColors.gold2, weight: FontWeight.w600)),
+                      Text(r.label, style: InkText.body(size: 17, color: AppColors.gold2, weight: FontWeight.w600)),
                       if (r.isLineFacing)
                         Text('Close to a line between two directions. Measure again on site to be sure.', style: InkText.body(size: 14, color: AppColors.care)),
                     ],

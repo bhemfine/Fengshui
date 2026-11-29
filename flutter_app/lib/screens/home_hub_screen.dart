@@ -70,10 +70,9 @@ class HomeHubScreen extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${home.type == null ? '' : '${propertyLabelFor(home)} · '}faces ${home.facing.label} · Period ${home.period}',
+                  latest?.summary ?? '${home.type == null ? '' : '${propertyLabelFor(home)} · '}faces ${home.facing.label} · Period ${home.period}',
                   style: InkText.body(),
                 ),
-                if (latest?.summary != null) Text(latest!.summary!, style: InkText.small),
                 const SizedBox(height: 8),
                 GhostButton(
                   key: const Key('hub-open-reading'),
