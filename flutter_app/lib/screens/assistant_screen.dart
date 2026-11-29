@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -5,6 +7,7 @@ import 'package:inkstone/ai/ai_client.dart';
 import 'package:inkstone/ai/ai_settings.dart';
 import 'package:inkstone/ai/assistant_engine.dart';
 import 'package:inkstone/ai/assistant_store.dart';
+import 'package:inkstone/ai/notebook_keeper.dart';
 import 'package:inkstone/data/content_repo.dart';
 import 'package:inkstone/data/current_home.dart';
 import 'package:inkstone/data/house_records.dart';
@@ -17,7 +20,8 @@ import 'package:inkstone/theme/typography.dart';
 import 'package:inkstone/widgets/widgets.dart';
 import 'package:share_plus/share_plus.dart';
 
-const assistantNoticeKey = 'ai.notice_ack.v1';
+/// v2: the notice now also explains the automatic notebook, so it is shown again once.
+const assistantNoticeKey = 'ai.notice_ack.v2';
 
 const _suggestions = [
   'What does next year look like for me?',
@@ -36,7 +40,7 @@ class _Msg {
 }
 
 /// Ask the Oracle: chat that uses the app's own engines first, then the AI the
-/// user configured. History and memory stay on this phone.
+/// user configured. History and the notebook stay on this phone.
 class AssistantScreen extends StatefulWidget {
   const AssistantScreen({super.key, this.store, this.inputs});
 
@@ -48,11 +52,13 @@ class AssistantScreen extends StatefulWidget {
   State<AssistantScreen> createState() => _AssistantScreenState();
 }
 
-class _AssistantScreenState extends State<AssistantScreen> {
+class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingObserver {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<_Msg> _msgs = [];
-  final Map<int, List<String>> _proposals = {};
+  /// What was written into the notebook after each answer, by message id.
+  final Map<int, String> _noted = {};
+  bool _dirty = false;
   int? _chatId;
   bool _ready = false;
   bool _sending = false;
@@ -69,7 +75,47 @@ class _AssistantScreenState extends State<AssistantScreen> {
   void initState() {
     super.initState();
     AiSettingsStore.instance.current.addListener(_onSettings);
+    WidgetsBinding.instance.addObserver(this);
     _boot();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Going to the background is a good moment to fold this chat into the summary.
+    if (state == AppLifecycleState.paused && _dirty && _chatId != null) {
+      _dirty = false;
+      unawaited(_digest(_store, chatId: _chatId));
+    }
+  }
+
+  /// Folds a finished chat (and any earlier ones that were missed) into the
+  /// notebook's summary. Never throws, never blocks chat.
+  static Future<void> _digest(AssistantStore store, {int? chatId, int? except}) async {
+    try {
+      if (!AutoRemember.enabled.value) return;
+      final cfg = await AiSettingsStore.instance.resolve();
+      if (cfg == null) return;
+      final keeper = NotebookKeeper(store: store, client: aiClientFactory(cfg));
+      if (chatId != null) await keeper.endChat(chatId);
+      await keeper.digestPending(except: except ?? chatId);
+    } catch (_) {}
+  }
+
+  /// After an answer: note what the user said, in the background.
+  Future<void> _remember(int chatId, String question, AssistantReply reply, AiConfig cfg) async {
+    if (!AutoRemember.enabled.value) return;
+    _dirty = true;
+    try {
+      final keeper = NotebookKeeper(store: _store, client: aiClientFactory(cfg));
+      final change = await keeper.afterTurn(chatId, question, reply.text, readings: reply.readings);
+      if (!mounted || !change.changedAnything) return;
+      final bits = <String>[
+        ...change.added.take(2),
+        if (change.added.length > 2) '+${change.added.length - 2} more',
+        if (change.added.isEmpty && change.updated > 0) 'updated ${change.updated} note${change.updated == 1 ? '' : 's'}',
+      ];
+      setState(() => _noted[reply.messageId] = bits.join('; '));
+    } catch (_) {}
   }
 
   void _onSettings() {
@@ -78,7 +124,9 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     AiSettingsStore.instance.current.removeListener(_onSettings);
+    if (_dirty && _chatId != null) unawaited(_digest(_store, chatId: _chatId));
     _cancel?.cancel();
     _input.dispose();
     _scroll.dispose();
@@ -104,6 +152,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
         _ready = true;
       });
       _jump();
+      unawaited(_digest(_store, except: id));
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -131,7 +180,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
       builder: (ctx) => Dialog(
         backgroundColor: AppColors.panel,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.gold)),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -142,6 +191,10 @@ class _AssistantScreenState extends State<AssistantScreen> {
               Text(
                 'Your messages, and the names and chart results the app works out for the question, are sent to $where, the AI you set up. '
                 'They are not sent to us or stored on any SG Oracle Fate server. The provider\'s own privacy terms apply.\n\n'
+                'The assistant also keeps a notebook about you on this phone, like the notes a writer keeps about their characters: who lives with you, your home, dates, goals and past readings. '
+                'It writes the notebook by itself, using one extra request to $where after each answer and at the end of a chat. '
+                'The notebook stays on your phone; the parts that look relevant are sent to $where with each question. '
+                'You can read, edit or delete it in What I remember, and turn "Remember automatically" off in the AI settings.\n\n'
                 'Answers are written by an AI. They are for guidance and entertainment, can be wrong, and are not medical, legal or financial advice. '
                 'Use the flag under any answer to report it.',
                 style: InkText.body(size: 15),
@@ -233,8 +286,8 @@ class _AssistantScreenState extends State<AssistantScreen> {
       if (!mounted) return;
       setState(() {
         _msgs.add(_Msg(id: reply.messageId, role: 'assistant', body: reply.text, sources: reply.sources));
-        if (reply.proposedMemories.isNotEmpty) _proposals[reply.messageId] = reply.proposedMemories;
       });
+      unawaited(_remember(chatId, text, reply, cfg));
     } on AiException catch (e) {
       if (!mounted) return;
       if (cancel.cancelled) {
@@ -266,12 +319,17 @@ class _AssistantScreenState extends State<AssistantScreen> {
   Future<void> _newChat() async {
     if (_sending) return;
     try {
+      final old = _chatId;
       final id = await _store.createChat();
       if (!mounted) return;
+      if (old != null && _dirty) {
+        _dirty = false;
+        unawaited(_digest(_store, chatId: old, except: id));
+      }
       setState(() {
         _chatId = id;
         _msgs.clear();
-        _proposals.clear();
+        _noted.clear();
         _error = null;
         _failedQuestion = null;
       });
@@ -279,19 +337,6 @@ class _AssistantScreenState extends State<AssistantScreen> {
       if (mounted) showInkSnack(context, 'Could not start a new chat.');
     }
   }
-
-  Future<void> _keep(int msgId, String text) async {
-    try {
-      await _store.addMemory(text, source: 'assistant');
-      if (!mounted) return;
-      setState(() => _proposals[msgId]?.remove(text));
-      showInkSnack(context, 'Kept. See "What I remember".');
-    } catch (_) {
-      if (mounted) showInkSnack(context, 'Could not save that note.');
-    }
-  }
-
-  void _dismiss(int msgId, String text) => setState(() => _proposals[msgId]?.remove(text));
 
   Future<void> _report(_Msg m) async {
     var reason = 'Wrong or made-up facts';
@@ -498,7 +543,7 @@ class _AssistantScreenState extends State<AssistantScreen> {
 
   Widget _bubble(_Msg m) {
     final mine = m.role == 'user';
-    final props = _proposals[m.id] ?? const <String>[];
+    final noted = _noted[m.id];
     return Padding(
       key: Key('msg-${m.id}'),
       padding: const EdgeInsets.only(top: 10),
@@ -553,20 +598,13 @@ class _AssistantScreenState extends State<AssistantScreen> {
                 ),
               ],
             ),
-            for (final p in List<String>.of(props))
+            if (noted != null && noted.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: InkstoneCard(
-                  key: Key('proposal-${m.id}-${props.indexOf(p)}'),
-                  margin: EdgeInsets.zero,
-                  padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text('Remember: $p', style: InkText.body(size: 14.5))),
-                      TextButton(key: Key('keep-${m.id}-${props.indexOf(p)}'), onPressed: () => _keep(m.id, p), child: Text('Keep', style: InkText.body(size: 14, color: AppColors.gold2, weight: FontWeight.w600))),
-                      TextButton(key: Key('dismiss-${m.id}-${props.indexOf(p)}'), onPressed: () => _dismiss(m.id, p), child: Text('Dismiss', style: InkText.body(size: 14, color: AppColors.ivory2))),
-                    ],
-                  ),
+                key: Key('noted-${m.id}'),
+                padding: const EdgeInsets.only(top: 2, left: 4),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
+                  child: Text('Added to your notebook: $noted', style: InkText.caption),
                 ),
               ),
           ],

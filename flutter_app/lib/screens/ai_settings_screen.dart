@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkstone/ai/ai_client.dart';
 import 'package:inkstone/ai/ai_settings.dart';
+import 'package:inkstone/ai/notebook_keeper.dart';
 import 'package:inkstone/router.dart';
 import 'package:inkstone/theme/colors.dart';
 import 'package:inkstone/theme/typography.dart';
@@ -31,6 +32,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
   @override
   void initState() {
     super.initState();
+    AutoRemember.load();
     _init();
   }
 
@@ -340,10 +342,35 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
           ),
         ),
         InkstoneCard(
+          title: 'Notebook',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'The assistant writes down lasting things you tell it (people, homes, dates, goals, past readings) in a notebook on this phone, so you do not have to repeat yourself.',
+                style: InkText.body(size: 14, color: AppColors.ivory2),
+              ),
+              ValueListenableBuilder<bool>(
+                valueListenable: AutoRemember.enabled,
+                builder: (context, on, _) => SwitchListTile(
+                  key: const Key('ai-auto-remember'),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text('Remember automatically', style: InkText.body(size: 16)),
+                  subtitle: Text('Uses one extra request to your provider after each answer.', style: InkText.caption),
+                  value: on,
+                  onChanged: (v) => AutoRemember.set(v),
+                ),
+              ),
+              LinkButton(key: const Key('ai-open-notebook'), label: 'Open What I remember', center: false, onPressed: () => context.go(Routes.memories)),
+            ],
+          ),
+        ),
+        InkstoneCard(
           title: 'Where your messages go',
           child: Text(
             'Messages you send in Ask the Oracle go straight from this phone to the provider you choose here, and nowhere else. '
             'Nothing is sent to the SG Oracle Fate developers. Your names and chart results are included so the answer can be personal; exact birth dates are not. '
+            'The notebook stays on this phone; the parts that look relevant to your question are sent to the provider with it, and so are the short requests that update the notebook. '
             'The provider\'s own privacy terms apply (a server on your own network stays on your network). '
             'Your key stays in the phone\'s encrypted key store, and "Delete my data" on the Me screen removes it.',
             style: InkText.body(size: 14, color: AppColors.ivory2),

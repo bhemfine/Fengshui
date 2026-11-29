@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:inkstone/ai/ai_client.dart';
 import 'package:inkstone/ai/assistant_store.dart';
+import 'package:inkstone/ai/notebook.dart';
+import 'package:inkstone/ai/notebook_keeper.dart';
 
 /// A scriptable HTTP client for the provider tests. No real network.
 class FakeHttp extends http.BaseClient {
@@ -47,6 +49,15 @@ class FakeAiClient implements AiClient {
   List<ChatTurn>? lastMessages;
   int chatCalls = 0;
 
+  /// Note-taking requests (the notebook keeper) are answered separately so they
+  /// never count as chat answers.
+  int extractCalls = 0;
+  int summaryCalls = 0;
+  String? lastExtractPrompt;
+  String extractionReply = '{"notes":[],"forget":[],"summary":null}';
+  String summaryReply = '{"notes":[],"forget":[],"summary":"They asked about their year."}';
+  Object? extractionError;
+
   @override
   Future<List<AiModelInfo>> listModels() async => models;
 
@@ -57,6 +68,19 @@ class FakeAiClient implements AiClient {
 
   @override
   Stream<String> chat({required String system, required List<ChatTurn> messages, int maxTokens = 1024}) async* {
+    if (system.contains(notebookKeeperMarker)) {
+      final endOfChat = system.contains('REQUIRED. Rewrite');
+      if (endOfChat) {
+        summaryCalls++;
+      } else {
+        extractCalls++;
+      }
+      lastExtractPrompt = messages.first.content;
+      await Future<void>.value();
+      if (extractionError != null) throw extractionError!;
+      yield endOfChat ? summaryReply : extractionReply;
+      return;
+    }
     chatCalls++;
     lastSystem = system;
     lastMessages = messages;
@@ -73,43 +97,100 @@ class FakeAiClient implements AiClient {
 class FakeAssistantStore extends AssistantStore {
   FakeAssistantStore() : super(() async => throw UnimplementedError());
 
-  final List<MemoryItem> mems = [];
+  final List<NoteEntry> notes = [];
+  final Map<String, String> meta = {};
   final List<StoredMessage> msgs = [];
   final List<(int, String, String?)> reports = [];
   final List<int> chats = [];
+  final Set<int> digested = {};
   int _id = 0;
   bool failMessages = false;
 
   @override
-  Future<int> addMemory(String text, {String kind = 'fact', bool pinned = false, String source = 'you'}) async {
-    final t = text.trim();
-    final dup = mems.where((m) => m.text.toLowerCase() == t.toLowerCase());
-    if (dup.isNotEmpty) return dup.first.id;
+  Future<List<NoteEntry>> listNotes() async => [...notes]..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+
+  @override
+  Future<int> insertNote({
+    required NotebookSection section,
+    required String subject,
+    required String text,
+    bool pinned = false,
+    String source = 'auto',
+    DateTime? at,
+  }) async {
     final id = ++_id;
-    mems.add(MemoryItem(id: id, text: t, kind: kind, pinned: pinned, source: source, createdAt: DateTime.now()));
+    final t = at ?? DateTime.now();
+    notes.add(NoteEntry(id: id, section: section, subject: subject, text: text, pinned: pinned, source: source, createdAt: t, updatedAt: t));
     return id;
   }
 
   @override
-  Future<List<MemoryItem>> listMemories() async => [...mems.where((m) => m.pinned), ...mems.where((m) => !m.pinned).toList().reversed];
-
-  @override
-  Future<void> updateMemory(int id, String text) async {
-    final i = mems.indexWhere((m) => m.id == id);
-    if (i >= 0) mems[i] = mems[i].copyWith(text: text.trim());
+  Future<void> updateNote(int id, {String? text, String? subject, NotebookSection? section, String? source, DateTime? touch}) async {
+    final i = notes.indexWhere((n) => n.id == id);
+    if (i < 0) return;
+    final o = notes[i];
+    notes[i] = NoteEntry(
+      id: id,
+      section: section ?? o.section,
+      subject: subject ?? o.subject,
+      text: text ?? o.text,
+      pinned: o.pinned,
+      source: source ?? o.source,
+      createdAt: o.createdAt,
+      updatedAt: touch ?? o.updatedAt,
+    );
   }
 
   @override
   Future<void> setPinned(int id, bool pinned) async {
-    final i = mems.indexWhere((m) => m.id == id);
-    if (i >= 0) mems[i] = mems[i].copyWith(pinned: pinned);
+    final i = notes.indexWhere((n) => n.id == id);
+    if (i < 0) return;
+    final o = notes[i];
+    notes[i] = NoteEntry(id: id, section: o.section, subject: o.subject, text: o.text, pinned: pinned, source: o.source, createdAt: o.createdAt, updatedAt: o.updatedAt);
   }
 
   @override
-  Future<void> deleteMemory(int id) async => mems.removeWhere((m) => m.id == id);
+  Future<void> deleteNote(int id) async => notes.removeWhere((n) => n.id == id);
 
   @override
-  Future<List<MemoryItem>> relevantMemories(String query, {int limit = 8}) async => (await listMemories()).take(limit).toList();
+  Future<String?> getMeta(String key) async => meta[key];
+
+  @override
+  Future<void> setMeta(String key, String? value) async {
+    if (value == null) {
+      meta.remove(key);
+    } else {
+      meta[key] = value;
+    }
+  }
+
+  @override
+  Future<void> markChatDigested(int chatId) async => digested.add(chatId);
+
+  @override
+  Future<List<int>> undigestedChats({int? except}) async => [
+    for (final c in chats)
+      if (!digested.contains(c) && c != except && msgs.any((m) => m.chatId == c && m.role == 'user')) c,
+  ];
+
+  @override
+  Future<int> pruneChats({required int keepDigested, required int keepAny, int? protect}) async {
+    final ordered = chats.reversed.toList(); // newest first
+    final drop = <int>[];
+    var seen = 0;
+    for (var i = 0; i < ordered.length; i++) {
+      final id = ordered[i];
+      final d = digested.contains(id);
+      if (d) seen++;
+      if (id == protect || i == 0) continue;
+      if (i >= keepAny || (d && seen > keepDigested)) drop.add(id);
+    }
+    for (final id in drop) {
+      chats.remove(id);
+      msgs.removeWhere((m) => m.chatId == id);
+    }
+    return drop.length;
+  }
 
   @override
   Future<int> createChat({String title = 'New chat'}) async {
@@ -125,6 +206,7 @@ class FakeAssistantStore extends AssistantStore {
   Future<int> addMessage(int chatId, String role, String body, {List<String> sources = const []}) async {
     if (failMessages) throw StateError('db down');
     final id = ++_id;
+    if (role == 'user') digested.remove(chatId);
     msgs.add(StoredMessage(id: id, chatId: chatId, role: role, body: body, sources: sources, createdAt: DateTime.now()));
     return id;
   }
@@ -137,7 +219,9 @@ class FakeAssistantStore extends AssistantStore {
 
   @override
   Future<void> forgetEverything() async {
-    mems.clear();
+    notes.clear();
+    meta.clear();
+    digested.clear();
     msgs.clear();
     reports.clear();
     chats.clear();

@@ -125,7 +125,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           borderRadius: BorderRadius.circular(20),
           side: const BorderSide(color: AppColors.gold),
         ),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -134,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Text('Delete my data', style: InkText.h2),
               const SizedBox(height: 8),
               Text(
-                'This removes the home you saved (facing, address, floor), saved house results and drafts, checklist answers, the floor-plan photo, daily notification settings, any birth details you typed, your AI assistant settings and API keys, remembered notes and chats, and local crash reports from this phone. The profiles reset to Alex and Sam. This cannot be undone.',
+                'This removes the home you saved (facing, address, floor), saved house results and drafts, checklist answers, the floor-plan photo, daily notification settings, any birth details you typed, your AI assistant settings and API keys, the assistant\'s notebook (and its saved text file), chats, and local crash reports from this phone. The profiles reset to Alex and Sam. This cannot be undone.',
                 style: InkText.body(),
               ),
               const SizedBox(height: 12),
