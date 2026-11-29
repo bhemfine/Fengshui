@@ -140,12 +140,15 @@ String suggestedDraftName({
   return defaultHouseName(null, draft: draft);
 }
 
-String houseResultSummary(CurrentHome home) {
+/// One line for Saved homes. [people] are the ones who live there (the
+/// ticked occupants); without them the household is used.
+String houseResultSummary(CurrentHome home, {List<KuaPerson>? people}) {
+  final who = people ?? [mainUser, partner];
   final facing = home.facing.direction;
   final fits = [
-    for (final p in [mainUser, partner]) homeFitFor(p, facing),
+    for (final p in who) homeFitFor(p, facing),
   ];
-  final people = [
+  final verdicts = [
     for (final f in fits)
       f.good
           ? 'suits ${shortName(f.person)}'
@@ -154,7 +157,7 @@ String houseResultSummary(CurrentHome home) {
   return [
     '${home.facing.label} door',
     'Period ${home.period}',
-    ...people,
+    ...verdicts,
   ].join(' · ');
 }
 
@@ -207,7 +210,7 @@ Future<HouseRecord> saveHouseResult({
     updatedAt: DateTime.now(),
     home: home,
     quickCheck: quickCheck,
-    summary: summary ?? houseResultSummary(home),
+    summary: summary ?? houseResultSummary(home, people: quickCheck?.people),
   );
   _put(record);
   await _persist();

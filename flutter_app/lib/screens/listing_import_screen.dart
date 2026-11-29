@@ -11,6 +11,7 @@ import 'package:inkstone/data/home_plan_store.dart';
 import 'package:inkstone/data/listing_fetch.dart';
 import 'package:inkstone/data/quick_check.dart';
 import 'package:inkstone/router.dart';
+import 'package:inkstone/screens/read_home_screen.dart' show ReadHomeArgs;
 import 'package:inkstone/screens/map_bearing_screen.dart' show MapBearingArgs;
 import 'package:inkstone/theme/colors.dart';
 import 'package:inkstone/theme/typography.dart';
@@ -295,7 +296,7 @@ class _ListingImportScreenState extends State<ListingImportScreen> {
     if (widget.args.returnResult) {
       context.pop(p);
     } else {
-      context.push(Routes.quickCheck, extra: p);
+      context.push(Routes.readHome, extra: ReadHomeArgs(prefill: p));
     }
   }
 
@@ -404,7 +405,7 @@ class _ListingImportScreenState extends State<ListingImportScreen> {
           : (busy ? 'Reading the listing…' : 'You pick the facing next'),
       stickyCta: MidnightButton(
         key: const Key('li-use'),
-        label: 'Use in quick check',
+        label: widget.args.returnResult ? 'Use these details' : 'Read this home',
         onPressed: d == null || busy ? null : _useInQuickCheck,
       ),
       children: [

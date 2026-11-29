@@ -122,7 +122,7 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
     return InkstoneScaffold(
       title: 'Add your floor plan',
       showBack: true,
-      fallbackRoute: Routes.floorResult,
+      fallbackRoute: Routes.homeHub,
       actions: [savedHomesAction(context)],
       stickyCta: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

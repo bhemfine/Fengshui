@@ -32,6 +32,9 @@ import 'screens/saved_homes_screen.dart';
 import 'screens/ai_settings_screen.dart';
 import 'screens/assistant_screen.dart';
 import 'screens/memory_screen.dart';
+import 'screens/home_hub_screen.dart';
+import 'screens/home_reading_screen.dart';
+import 'screens/read_home_screen.dart';
 import 'package:latlong2/latlong.dart';
 import 'data/house_records.dart';
 import 'data/onboarding.dart';
@@ -73,6 +76,9 @@ abstract final class Routes {
   static const aiSettings = '/ai-settings';
   static const assistant = '/assistant';
   static const memories = '/memories';
+  static const homeHub = '/home';
+  static const readHome = '/read-home';
+  static const homeReading = '/home-reading';
 }
 
 GoRoute _r(String path, Widget child) => GoRoute(
@@ -101,6 +107,56 @@ final GoRouter appRouter = GoRouter(
     _r(Routes.aiSettings, const AiSettingsScreen()),
     _r(Routes.assistant, const AssistantScreen()),
     _r(Routes.memories, const MemoryScreen()),
+    // Read my home and its reading are focused, full-screen flows; the
+    // compass, map and listing reader open above whichever screen asked.
+    GoRoute(
+      path: Routes.readHome,
+      pageBuilder: (context, state) => fadeRisePage(
+        state: state,
+        child: ReadHomeScreen(
+          args: state.extra is ReadHomeArgs ? state.extra as ReadHomeArgs : const ReadHomeArgs(),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: Routes.homeReading,
+      // Needs its inputs; opened without them (a stale link), it goes to Home.
+      redirect: (context, state) => state.extra is HomeReadingArgs ? null : Routes.homeHub,
+      pageBuilder: (context, state) => fadeRisePage(
+        state: state,
+        child: HomeReadingScreen(args: state.extra! as HomeReadingArgs),
+      ),
+    ),
+    _r(Routes.directionCalculator, const DirectionCalculatorScreen()),
+    GoRoute(
+      path: Routes.mapBearing,
+      pageBuilder: (context, state) {
+        final a = state.extra is MapBearingArgs
+            ? state.extra as MapBearingArgs
+            : null;
+        return fadeRisePage(
+          state: state,
+          child: MapBearingScreen(
+            initialCenter: a?.lat != null && a?.lng != null
+                ? LatLng(a!.lat!, a.lng!)
+                : null,
+            initialQuery: a?.query,
+            facingHint: a?.facingHint,
+          ),
+        );
+      },
+    ),
+    GoRoute(
+      path: Routes.listingImport,
+      pageBuilder: (context, state) => fadeRisePage(
+        state: state,
+        child: ListingImportScreen(
+          args: state.extra is ListingImportArgs
+              ? state.extra as ListingImportArgs
+              : const ListingImportArgs(),
+        ),
+      ),
+    ),
     // The masters marketplace is a later phase. Its demo screens stay
     // reachable by link for reviews, but are not in the bottom nav or on Me.
     _r(Routes.masters, const MastersScreen()),
@@ -137,6 +193,7 @@ final GoRouter appRouter = GoRouter(
         ),
         StatefulShellBranch(
           routes: [
+            _r(Routes.homeHub, const HomeHubScreen()),
             _r(Routes.floorUpload, const FloorUploadScreen()),
             _r(Routes.floorResult, const FloorResultScreen()),
             _r(Routes.houseCheck, const HouseCheckScreen()),
@@ -171,37 +228,7 @@ final GoRouter appRouter = GoRouter(
                 ),
               ),
             ),
-            _r(Routes.directionCalculator, const DirectionCalculatorScreen()),
             _r(Routes.homeChecklist, const HomeChecklistScreen()),
-            GoRoute(
-              path: Routes.mapBearing,
-              pageBuilder: (context, state) {
-                final a = state.extra is MapBearingArgs
-                    ? state.extra as MapBearingArgs
-                    : null;
-                return fadeRisePage(
-                  state: state,
-                  child: MapBearingScreen(
-                    initialCenter: a?.lat != null && a?.lng != null
-                        ? LatLng(a!.lat!, a.lng!)
-                        : null,
-                    initialQuery: a?.query,
-                    facingHint: a?.facingHint,
-                  ),
-                );
-              },
-            ),
-            GoRoute(
-              path: Routes.listingImport,
-              pageBuilder: (context, state) => fadeRisePage(
-                state: state,
-                child: ListingImportScreen(
-                  args: state.extra is ListingImportArgs
-                      ? state.extra as ListingImportArgs
-                      : const ListingImportArgs(),
-                ),
-              ),
-            ),
             _r(Routes.savedHomes, const SavedHomesScreen()),
           ],
         ),

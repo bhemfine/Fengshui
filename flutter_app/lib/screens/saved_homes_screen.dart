@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:inkstone/data/current_home.dart';
 import 'package:inkstone/data/house_records.dart';
-import 'package:inkstone/data/quick_check.dart';
 import 'package:inkstone/router.dart';
+import 'package:inkstone/screens/home_hub_screen.dart' show openHouseRecord;
 import 'package:inkstone/theme/colors.dart';
 import 'package:inkstone/theme/typography.dart';
 import 'package:inkstone/widgets/house_save.dart';
@@ -12,27 +10,7 @@ import 'package:inkstone/widgets/widgets.dart';
 class SavedHomesScreen extends StatelessWidget {
   const SavedHomesScreen({super.key});
 
-  Future<void> _open(BuildContext context, HouseRecord record) async {
-    if (record.isDraft) {
-      context.push(Routes.quickCheck, extra: record);
-      return;
-    }
-    if (record.home != null && !record.home!.example) {
-      await setCurrentHome(record.home!);
-    }
-    if (!context.mounted) return;
-    if (record.quickCheck != null) {
-      context.push(
-        Routes.quickCheckResult,
-        extra: QuickCheckResultArgs(
-          input: record.quickCheck!,
-          recordId: record.id,
-        ),
-      );
-    } else {
-      context.push(Routes.houseCheck);
-    }
-  }
+  Future<void> _open(BuildContext context, HouseRecord record) => openHouseRecord(context, record);
 
   Future<void> _rename(BuildContext context, HouseRecord record) async {
     final name = await showHouseNameDialog(
@@ -67,7 +45,7 @@ class SavedHomesScreen extends StatelessWidget {
         return InkstoneScaffold(
           title: 'Saved homes',
           showBack: true,
-          fallbackRoute: Routes.floorUpload,
+          fallbackRoute: Routes.homeHub,
           children: [
             Text(
               'Results and drafts stay on this phone. Nothing is uploaded.',
