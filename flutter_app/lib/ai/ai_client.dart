@@ -43,7 +43,8 @@ class AiModelInfo {
   const AiModelInfo(this.id, {this.name});
   final String id;
   final String? name;
-  String get label => (name == null || name!.isEmpty || name == id) ? id : '$name  ·  $id';
+  String get label =>
+      (name == null || name!.isEmpty || name == id) ? id : '$name  ·  $id';
 }
 
 /// Hides anything that looks like an API key before text is shown or kept.
@@ -51,7 +52,10 @@ String redactSecrets(String text, {String? key}) {
   var t = text;
   if (key != null && key.length >= 6) t = t.replaceAll(key, '[key hidden]');
   t = t.replaceAll(RegExp(r'sk-[A-Za-z0-9_\-\.\*]{4,}'), '[key hidden]');
-  t = t.replaceAll(RegExp(r'Bearer\s+[A-Za-z0-9_\-\.]{8,}'), 'Bearer [key hidden]');
+  t = t.replaceAll(
+    RegExp(r'Bearer\s+[A-Za-z0-9_\-\.]{8,}'),
+    'Bearer [key hidden]',
+  );
   if (t.length > 240) t = '${t.substring(0, 240)}…';
   return t;
 }
@@ -66,10 +70,15 @@ bool isPrivateHost(String host) {
   final h = host.toLowerCase();
   if (h.isEmpty) return false;
   if (h == 'localhost' || h.endsWith('.localhost')) return true;
-  if (h.endsWith('.local') || h.endsWith('.lan') || h.endsWith('.ts.net') || h.endsWith('.home.arpa')) {
+  if (h.endsWith('.local') ||
+      h.endsWith('.lan') ||
+      h.endsWith('.ts.net') ||
+      h.endsWith('.home.arpa')) {
     return true;
   }
-  final v4 = RegExp(r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$').firstMatch(h);
+  final v4 = RegExp(
+    r'^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$',
+  ).firstMatch(h);
   if (v4 != null) {
     final o = [for (var i = 1; i <= 4; i++) int.parse(v4.group(i)!)];
     if (o.any((x) => x > 255)) return false;
@@ -83,8 +92,13 @@ bool isPrivateHost(String host) {
   }
   if (h.contains(':')) {
     // IPv6 literal (Uri.host has no brackets).
-    return h == '::1' || h.startsWith('fc') || h.startsWith('fd') || h.startsWith('fe8') ||
-        h.startsWith('fe9') || h.startsWith('fea') || h.startsWith('feb');
+    return h == '::1' ||
+        h.startsWith('fc') ||
+        h.startsWith('fd') ||
+        h.startsWith('fe8') ||
+        h.startsWith('fe9') ||
+        h.startsWith('fea') ||
+        h.startsWith('feb');
   }
   return !h.contains('.'); // bare host name such as "mypc"
 }
@@ -93,7 +107,11 @@ bool isPrivateHost(String host) {
 /// "192.168.1.5:11434" becomes "http://192.168.1.5:11434/v1".
 Uri normaliseCustomBaseUrl(String input) {
   var s = input.trim();
-  if (s.isEmpty) throw AiException(AiErrorKind.badUrl, 'Enter the server address, for example http://192.168.1.20:11434/v1');
+  if (s.isEmpty)
+    throw AiException(
+      AiErrorKind.badUrl,
+      'Enter the server address, for example http://192.168.1.20:11434/v1',
+    );
   if (!s.contains('://')) {
     final host = s.split('/').first.split(':').first;
     s = '${isPrivateHost(host) ? 'http' : 'https'}://$s';
@@ -105,7 +123,10 @@ Uri normaliseCustomBaseUrl(String input) {
     throw AiException(AiErrorKind.badUrl, 'That address is not valid.');
   }
   if ((u.scheme != 'http' && u.scheme != 'https') || u.host.isEmpty) {
-    throw AiException(AiErrorKind.badUrl, 'The address must start with http:// or https://');
+    throw AiException(
+      AiErrorKind.badUrl,
+      'The address must start with http:// or https://',
+    );
   }
   if (u.scheme == 'http' && !isPrivateHost(u.host)) {
     throw AiException(
@@ -115,13 +136,19 @@ Uri normaliseCustomBaseUrl(String input) {
   }
   var path = u.path;
   for (final tail in const ['/chat/completions', '/models']) {
-    if (path.endsWith(tail)) path = path.substring(0, path.length - tail.length);
+    if (path.endsWith(tail))
+      path = path.substring(0, path.length - tail.length);
   }
   while (path.endsWith('/')) {
     path = path.substring(0, path.length - 1);
   }
   if (path.isEmpty) path = '/v1';
-  return Uri(scheme: u.scheme, host: u.host, port: u.hasPort ? u.port : null, path: path);
+  return Uri(
+    scheme: u.scheme,
+    host: u.host,
+    port: u.hasPort ? u.port : null,
+    path: path,
+  );
 }
 
 /// Shown in the settings screen when the address is plain http.
@@ -150,11 +177,16 @@ abstract class AiClient {
   });
 }
 
-AiClient createAiClient(AiConfig config, {http.Client? httpClient, AiTimeouts timeouts = const AiTimeouts()}) {
+AiClient createAiClient(
+  AiConfig config, {
+  http.Client? httpClient,
+  AiTimeouts timeouts = const AiTimeouts(),
+}) {
   final c = httpClient ?? http.Client();
   return switch (config.provider) {
     AiProvider.claude => AnthropicClient(config, c, timeouts),
-    AiProvider.openRouter || AiProvider.custom => OpenAiCompatClient(config, c, timeouts),
+    AiProvider.openRouter ||
+    AiProvider.custom => OpenAiCompatClient(config, c, timeouts),
   };
 }
 
@@ -202,37 +234,73 @@ abstract class _BaseClient implements AiClient {
     detail = redactSecrets(detail, key: config.apiKey);
     final suffix = detail.isEmpty ? '' : ' ($detail)';
     if (status == 401) {
-      return _err(AiErrorKind.badKey, 'The key was not accepted. Check it and try again.$suffix', status: status);
+      return _err(
+        AiErrorKind.badKey,
+        'The key was not accepted. Check it and try again.$suffix',
+        status: status,
+      );
     }
     if (status == 403) {
-      return _err(AiErrorKind.forbidden, 'This key is not allowed to do that.$suffix', status: status);
+      return _err(
+        AiErrorKind.forbidden,
+        'This key is not allowed to do that.$suffix',
+        status: status,
+      );
     }
     if (status == 404) {
-      return _err(AiErrorKind.notFound, 'The server answered but did not recognise that address or model.$suffix', status: status);
+      return _err(
+        AiErrorKind.notFound,
+        'The server answered but did not recognise that address or model.$suffix',
+        status: status,
+      );
     }
     if (status == 402) {
-      return _err(AiErrorKind.forbidden, 'The provider says the account has no credit left.$suffix', status: status);
+      return _err(
+        AiErrorKind.forbidden,
+        'The provider says the account has no credit left.$suffix',
+        status: status,
+      );
     }
     if (status == 429) {
-      return _err(AiErrorKind.rateLimit, 'Too many requests, or no quota left. Wait a moment and retry.$suffix', status: status);
+      return _err(
+        AiErrorKind.rateLimit,
+        'Too many requests, or no quota left. Wait a moment and retry.$suffix',
+        status: status,
+      );
     }
     if (status >= 500) {
-      return _err(AiErrorKind.server, 'The AI service had a problem (error $status). Try again shortly.$suffix', status: status);
+      return _err(
+        AiErrorKind.server,
+        'The AI service had a problem (error $status). Try again shortly.$suffix',
+        status: status,
+      );
     }
-    return _err(AiErrorKind.badResponse, 'Unexpected answer from the AI service (error $status).$suffix', status: status);
+    return _err(
+      AiErrorKind.badResponse,
+      'Unexpected answer from the AI service (error $status).$suffix',
+      status: status,
+    );
   }
 
   AiException _netError(Object e) {
     if (e is AiException) return e;
     if (e is TimeoutException) {
-      return _err(AiErrorKind.timeout, 'The server took too long to answer. If it is a local model, it may still be loading; try again.');
+      return _err(
+        AiErrorKind.timeout,
+        'The server took too long to answer. If it is a local model, it may still be loading; try again.',
+      );
     }
-    return _err(AiErrorKind.network, 'Could not reach the server. Check the address and your connection.');
+    return _err(
+      AiErrorKind.network,
+      'Could not reach the server. Check the address and your connection.',
+    );
   }
 
   Future<http.Response> _get(Uri uri, Map<String, String> headers) async {
     try {
-      final r = await client.get(uri, headers: headers).timeout(timeouts.request);
+      final r = await client
+          .get(uri, headers: headers)
+          .timeout(timeouts.request);
       return r;
     } catch (e) {
       throw _netError(e);
@@ -240,7 +308,11 @@ abstract class _BaseClient implements AiClient {
   }
 
   /// POST and stream the response lines. Non-200 answers become errors.
-  Future<http.StreamedResponse> _post(Uri uri, Map<String, String> headers, Object body) async {
+  Future<http.StreamedResponse> _post(
+    Uri uri,
+    Map<String, String> headers,
+    Object body,
+  ) async {
     final req = http.Request('POST', uri)
       ..headers.addAll(headers)
       ..body = jsonEncode(body);
@@ -265,17 +337,22 @@ abstract class _BaseClient implements AiClient {
     final ct = (resp.headers['content-type'] ?? '').toLowerCase();
     final text = resp.stream.transform(utf8.decoder);
     if (!ct.contains('text/event-stream')) {
-      final body = await text.join().timeout(timeouts.firstByte, onTimeout: () => throw _netError(TimeoutException('body')));
+      final body = await text.join().timeout(
+        timeouts.firstByte,
+        onTimeout: () => throw _netError(TimeoutException('body')),
+      );
       yield body;
       return;
     }
-    final lines = text.transform(const LineSplitter()).timeout(
-      timeouts.idle,
-      onTimeout: (sink) {
-        sink.addError(_netError(TimeoutException('idle')));
-        sink.close();
-      },
-    );
+    final lines = text
+        .transform(const LineSplitter())
+        .timeout(
+          timeouts.idle,
+          onTimeout: (sink) {
+            sink.addError(_netError(TimeoutException('idle')));
+            sink.close();
+          },
+        );
     await for (final line in lines) {
       if (line.startsWith('data:')) {
         final d = line.substring(5).trim();
@@ -285,9 +362,16 @@ abstract class _BaseClient implements AiClient {
   }
 
   @override
-  Stream<String> chat({required String system, required List<ChatTurn> messages, int maxTokens = 1024}) async* {
+  Stream<String> chat({
+    required String system,
+    required List<ChatTurn> messages,
+    int maxTokens = 1024,
+  }) async* {
     if (config.model.trim().isEmpty) {
-      throw _err(AiErrorKind.noModel, 'Choose a model in AI assistant settings first.');
+      throw _err(
+        AiErrorKind.noModel,
+        'Choose a model in AI assistant settings first.',
+      );
     }
     try {
       yield* doChat(system, messages, maxTokens);
@@ -320,13 +404,21 @@ class AnthropicClient extends _BaseClient {
     final out = <AiModelInfo>[];
     String? after;
     for (var page = 0; page < 5; page++) {
-      final r = await _get(_u('/v1/models', {'limit': '100', 'after_id': ?after}), _headers);
+      final r = await _get(
+        _u('/v1/models', {'limit': '100', 'after_id': ?after}),
+        _headers,
+      );
       if (r.statusCode != 200) throw _httpError(r.statusCode, r.body);
       try {
         final j = jsonDecode(r.body) as Map<String, Object?>;
         for (final m in (j['data'] as List? ?? const [])) {
           if (m is Map && m['id'] is String) {
-            out.add(AiModelInfo(m['id'] as String, name: m['display_name'] as String?));
+            out.add(
+              AiModelInfo(
+                m['id'] as String,
+                name: m['display_name'] as String?,
+              ),
+            );
           }
         }
         if (j['has_more'] == true && j['last_id'] is String) {
@@ -335,7 +427,10 @@ class AnthropicClient extends _BaseClient {
           break;
         }
       } catch (_) {
-        throw _err(AiErrorKind.badResponse, 'The model list was not in the expected format.');
+        throw _err(
+          AiErrorKind.badResponse,
+          'The model list was not in the expected format.',
+        );
       }
     }
     return out;
@@ -343,13 +438,22 @@ class AnthropicClient extends _BaseClient {
 
   @override
   Future<void> verifyAccess() async {
-    if (_key.isEmpty) throw _err(AiErrorKind.badKey, 'Paste your Claude API key first.');
+    if (_key.isEmpty)
+      throw _err(AiErrorKind.badKey, 'Paste your Claude API key first.');
     await listModels();
   }
 
   @override
-  Stream<String> doChat(String system, List<ChatTurn> messages, int maxTokens) async* {
-    if (_key.isEmpty) throw _err(AiErrorKind.badKey, 'Paste your Claude API key in AI assistant settings.');
+  Stream<String> doChat(
+    String system,
+    List<ChatTurn> messages,
+    int maxTokens,
+  ) async* {
+    if (_key.isEmpty)
+      throw _err(
+        AiErrorKind.badKey,
+        'Paste your Claude API key in AI assistant settings.',
+      );
     final resp = await _post(_u('/v1/messages'), _headers, {
       'model': config.model,
       'max_tokens': maxTokens,
@@ -359,7 +463,9 @@ class AnthropicClient extends _BaseClient {
         for (final m in messages) {'role': m.role, 'content': m.content},
       ],
     });
-    final streamed = (resp.headers['content-type'] ?? '').toLowerCase().contains('text/event-stream');
+    final streamed = (resp.headers['content-type'] ?? '')
+        .toLowerCase()
+        .contains('text/event-stream');
     var got = false;
     await for (final d in _payloads(resp)) {
       Object? j;
@@ -367,13 +473,20 @@ class AnthropicClient extends _BaseClient {
         j = jsonDecode(d);
       } catch (_) {
         if (streamed) continue;
-        throw _err(AiErrorKind.badResponse, 'The answer was not in the expected format.');
+        throw _err(
+          AiErrorKind.badResponse,
+          'The answer was not in the expected format.',
+        );
       }
       if (j is! Map) continue;
       if (!streamed) {
         final parts = j['content'];
         if (parts is List) {
-          final t = parts.whereType<Map>().map((p) => p['text']).whereType<String>().join();
+          final t = parts
+              .whereType<Map>()
+              .map((p) => p['text'])
+              .whereType<String>()
+              .join();
           if (t.isNotEmpty) {
             got = true;
             yield t;
@@ -386,7 +499,9 @@ class AnthropicClient extends _BaseClient {
       switch (j['type']) {
         case 'content_block_delta':
           final delta = j['delta'];
-          if (delta is Map && delta['type'] == 'text_delta' && delta['text'] is String) {
+          if (delta is Map &&
+              delta['type'] == 'text_delta' &&
+              delta['text'] is String) {
             got = true;
             yield delta['text'] as String;
           }
@@ -395,12 +510,18 @@ class AnthropicClient extends _BaseClient {
           final msg = e is Map ? '${e['message'] ?? ''}' : '';
           final type = e is Map ? '${e['type'] ?? ''}' : '';
           throw _err(
-            type == 'rate_limit_error' ? AiErrorKind.rateLimit : AiErrorKind.server,
+            type == 'rate_limit_error'
+                ? AiErrorKind.rateLimit
+                : AiErrorKind.server,
             'The AI service stopped the answer${msg.isEmpty ? '' : ': $msg'}',
           );
       }
     }
-    if (!got) throw _err(AiErrorKind.badResponse, 'The AI service sent an empty answer.');
+    if (!got)
+      throw _err(
+        AiErrorKind.badResponse,
+        'The AI service sent an empty answer.',
+      );
   }
 }
 
@@ -410,7 +531,9 @@ class OpenAiCompatClient extends _BaseClient {
 
   bool get _isOpenRouter => config.provider == AiProvider.openRouter;
 
-  Uri get _base => _isOpenRouter ? Uri.parse(openRouterBaseUrl) : normaliseCustomBaseUrl(config.baseUrl);
+  Uri get _base => _isOpenRouter
+      ? Uri.parse(openRouterBaseUrl)
+      : normaliseCustomBaseUrl(config.baseUrl);
 
   Uri _u(String tail) => _base.replace(path: '${_base.path}$tail');
 
@@ -426,22 +549,34 @@ class OpenAiCompatClient extends _BaseClient {
     if (r.statusCode == 200) {
       final list = _parseModels(r.body);
       if (list != null) return list;
-      if (_isOpenRouter) throw _err(AiErrorKind.badResponse, 'The model list was not in the expected format.');
+      if (_isOpenRouter)
+        throw _err(
+          AiErrorKind.badResponse,
+          'The model list was not in the expected format.',
+        );
     } else if (_isOpenRouter || r.statusCode == 401 || r.statusCode == 403) {
       throw _httpError(r.statusCode, r.body);
     }
     // Ollama native list, one level above /v1.
     final root = _base.replace(path: '/api/tags');
     final t = await _get(root, _headers);
-    if (t.statusCode != 200) throw _httpError(r.statusCode == 200 ? t.statusCode : r.statusCode, r.statusCode == 200 ? t.body : r.body);
+    if (t.statusCode != 200)
+      throw _httpError(
+        r.statusCode == 200 ? t.statusCode : r.statusCode,
+        r.statusCode == 200 ? t.body : r.body,
+      );
     try {
       final j = jsonDecode(t.body) as Map<String, Object?>;
       return [
         for (final m in (j['models'] as List? ?? const []))
-          if (m is Map && (m['name'] ?? m['model']) is String) AiModelInfo((m['name'] ?? m['model']) as String),
+          if (m is Map && (m['name'] ?? m['model']) is String)
+            AiModelInfo((m['name'] ?? m['model']) as String),
       ];
     } catch (_) {
-      throw _err(AiErrorKind.badResponse, 'The server did not return a model list.');
+      throw _err(
+        AiErrorKind.badResponse,
+        'The server did not return a model list.',
+      );
     }
   }
 
@@ -452,7 +587,8 @@ class OpenAiCompatClient extends _BaseClient {
       if (data is! List) return null;
       final out = [
         for (final m in data)
-          if (m is Map && m['id'] is String) AiModelInfo(m['id'] as String, name: m['name'] as String?),
+          if (m is Map && m['id'] is String)
+            AiModelInfo(m['id'] as String, name: m['name'] as String?),
       ];
       out.sort((a, b) => a.id.toLowerCase().compareTo(b.id.toLowerCase()));
       return out;
@@ -464,7 +600,8 @@ class OpenAiCompatClient extends _BaseClient {
   @override
   Future<void> verifyAccess() async {
     if (_isOpenRouter) {
-      if (_key.isEmpty) throw _err(AiErrorKind.badKey, 'Paste your OpenRouter API key first.');
+      if (_key.isEmpty)
+        throw _err(AiErrorKind.badKey, 'Paste your OpenRouter API key first.');
       // /models is public, so check the key itself.
       final r = await _get(_u('/key'), _headers);
       if (r.statusCode != 200) throw _httpError(r.statusCode, r.body);
@@ -474,9 +611,16 @@ class OpenAiCompatClient extends _BaseClient {
   }
 
   @override
-  Stream<String> doChat(String system, List<ChatTurn> messages, int maxTokens) async* {
+  Stream<String> doChat(
+    String system,
+    List<ChatTurn> messages,
+    int maxTokens,
+  ) async* {
     if (_isOpenRouter && _key.isEmpty) {
-      throw _err(AiErrorKind.badKey, 'Paste your OpenRouter API key in AI assistant settings.');
+      throw _err(
+        AiErrorKind.badKey,
+        'Paste your OpenRouter API key in AI assistant settings.',
+      );
     }
     final resp = await _post(_u('/chat/completions'), _headers, {
       'model': config.model,
@@ -487,7 +631,9 @@ class OpenAiCompatClient extends _BaseClient {
         for (final m in messages) {'role': m.role, 'content': m.content},
       ],
     });
-    final streamed = (resp.headers['content-type'] ?? '').toLowerCase().contains('text/event-stream');
+    final streamed = (resp.headers['content-type'] ?? '')
+        .toLowerCase()
+        .contains('text/event-stream');
     var got = false;
     await for (final d in _payloads(resp)) {
       if (d == '[DONE]') break;
@@ -496,25 +642,42 @@ class OpenAiCompatClient extends _BaseClient {
         j = jsonDecode(d);
       } catch (_) {
         if (streamed) continue;
-        throw _err(AiErrorKind.badResponse, 'The answer was not in the expected format.');
+        throw _err(
+          AiErrorKind.badResponse,
+          'The answer was not in the expected format.',
+        );
       }
       if (j is! Map) continue;
       if (j['error'] != null) {
         final e = j['error'];
         final msg = e is Map ? '${e['message'] ?? ''}' : '$e';
         final code = e is Map ? e['code'] : null;
-        if (code == 401) throw _err(AiErrorKind.badKey, 'The key was not accepted. Check it and try again.');
-        throw _err(code == 429 ? AiErrorKind.rateLimit : AiErrorKind.server, 'The AI service returned an error${msg.isEmpty ? '' : ': $msg'}');
+        if (code == 401)
+          throw _err(
+            AiErrorKind.badKey,
+            'The key was not accepted. Check it and try again.',
+          );
+        throw _err(
+          code == 429 ? AiErrorKind.rateLimit : AiErrorKind.server,
+          'The AI service returned an error${msg.isEmpty ? '' : ': $msg'}',
+        );
       }
       final choices = j['choices'];
-      if (choices is! List || choices.isEmpty || choices.first is! Map) continue;
+      if (choices is! List || choices.isEmpty || choices.first is! Map)
+        continue;
       final c = choices.first as Map;
-      final piece = streamed ? (c['delta'] is Map ? (c['delta'] as Map)['content'] : null) : (c['message'] is Map ? (c['message'] as Map)['content'] : null);
+      final piece = streamed
+          ? (c['delta'] is Map ? (c['delta'] as Map)['content'] : null)
+          : (c['message'] is Map ? (c['message'] as Map)['content'] : null);
       if (piece is String && piece.isNotEmpty) {
         got = true;
         yield piece;
       }
     }
-    if (!got) throw _err(AiErrorKind.badResponse, 'The AI service sent an empty answer. Is the model name right?');
+    if (!got)
+      throw _err(
+        AiErrorKind.badResponse,
+        'The AI service sent an empty answer. Is the model name right?',
+      );
   }
 }

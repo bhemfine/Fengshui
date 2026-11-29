@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inkstone/ai/assistant_store.dart';
+import 'package:inkstone/ai/notebook.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 // Real SQLite via sqflite_common_ffi. `flutter test` does not always load the
@@ -40,62 +41,95 @@ void main() {
     if (_sqliteOk) await store.close();
   });
 
-  group('memories', () {
-    dbTest('add, list, edit, pin, delete', () async {
-      final a = await store.addMemory('Sam likes quiet colours');
-      final b = await store.addMemory('We are viewing flats in Example', source: 'assistant');
-      var all = await store.listMemories();
-      expect(all.map((m) => m.text), ['We are viewing flats in Example', 'Sam likes quiet colours']);
-      expect(all.first.source, 'assistant');
-      await store.updateMemory(a, '  Sam likes  soft colours ');
+  group('notebook', () {
+    dbTest('insert, list, edit, pin, delete', () async {
+      final a = await store.insertNote(section: NotebookSection.people, subject: 'Sam', text: 'Likes quiet colours', source: 'you', at: DateTime(2026, 11, 1));
+      final b = await store.insertNote(section: NotebookSection.homes, subject: '', text: 'Viewing flats in Example', at: DateTime(2026, 11, 2));
+      var all = await store.listNotes();
+      expect(all.map((n) => n.text), ['Viewing flats in Example', 'Likes quiet colours'], reason: 'latest change first');
+      expect(all.first.source, 'auto');
+      expect(all.last.subject, 'Sam');
+      expect(all.last.section, NotebookSection.people);
+      expect(all.last.createdAt, DateTime(2026, 11, 1));
+      await store.updateNote(a, text: 'Likes soft colours', touch: DateTime(2026, 11, 5));
       await store.setPinned(a, true);
-      all = await store.listMemories();
-      expect(all.first.text, 'Sam likes soft colours');
+      all = await store.listNotes();
+      expect(all.first.text, 'Likes soft colours');
       expect(all.first.pinned, isTrue);
-      await store.deleteMemory(b);
-      expect((await store.listMemories()).length, 1);
+      expect(all.first.createdAt, DateTime(2026, 11, 1), reason: 'created time does not move');
+      expect(all.first.updatedAt, DateTime(2026, 11, 5));
+      await store.updateNote(b, section: NotebookSection.events, source: 'you');
+      expect((await store.listNotes()).firstWhere((n) => n.id == b).section, NotebookSection.events);
+      await store.deleteNote(b);
+      expect((await store.listNotes()).length, 1);
     });
 
-    dbTest('duplicates are not stored twice and blanks are refused', () async {
-      final a = await store.addMemory('Prefers north-facing study');
-      final b = await store.addMemory('  prefers   NORTH-facing study ');
-      expect(b, a);
-      expect((await store.listMemories()).length, 1);
-      expect(() => store.addMemory('   '), throwsArgumentError);
-      await store.updateMemory(a, '   ');
-      expect((await store.listMemories()).single.text, 'Prefers north-facing study');
+    dbTest('meta values and the summary', () async {
+      expect(await store.getMeta('summary'), isNull);
+      await store.setMeta('summary', 'one');
+      await store.setMeta('summary', 'two');
+      expect(await store.getMeta('summary'), 'two');
+      await store.setMeta('summary', null);
+      expect(await store.getMeta('summary'), isNull);
     });
 
-    dbTest('long notes are clipped', () async {
-      await store.addMemory('x' * 1000);
-      expect((await store.listMemories()).single.text.length, AssistantStore.maxMemoryChars);
-    });
-
-    dbTest('the oldest unpinned note makes room at the limit', () async {
-      final pinned = await store.addMemory('keep me', pinned: true);
-      for (var i = 0; i < AssistantStore.maxMemories + 5; i++) {
-        await store.addMemory('note number $i');
+    dbTest('the Notebook logic works on real SQLite: merge, bounds, export', () async {
+      final book = Notebook(store, now: () => DateTime(2026, 11, 29));
+      await book.apply(Extraction(upserts: [
+        const NoteDraft(section: NotebookSection.people, subject: 'Sam', text: 'Likes quiet colours'),
+        const NoteDraft(section: NotebookSection.people, subject: 'Sam', text: 'likes quiet colours.'),
+      ]));
+      expect((await store.listNotes()).length, 1);
+      for (var i = 0; i < NotebookLimits.maxPerSection + 5; i++) {
+        await store.insertNote(section: NotebookSection.goals, subject: '', text: 'goal number $i about thing${i * 31}');
       }
-      final all = await store.listMemories();
-      expect(all.length, AssistantStore.maxMemories);
-      expect(all.any((m) => m.id == pinned), isTrue);
-      expect(all.any((m) => m.text == 'note number 0'), isFalse);
-      expect(all.any((m) => m.text == 'note number ${AssistantStore.maxMemories + 4}'), isTrue);
+      expect(await book.enforceBounds(), 5);
+      await book.setSummary('Short summary.');
+      final md = await book.exportMarkdown();
+      expect(md, contains('Short summary.'));
+      expect(md, contains('[Sam] Likes quiet colours'));
+    });
+  });
+
+  group('chat digest and pruning', () {
+    dbTest('undigested chats with a question are listed, digested ones are not', () async {
+      final c1 = await store.createChat();
+      await store.addMessage(c1, 'user', 'hello');
+      final c2 = await store.createChat(); // no question yet
+      final c3 = await store.createChat();
+      await store.addMessage(c3, 'user', 'another');
+      expect(await store.undigestedChats(), [c1, c3]);
+      expect(await store.undigestedChats(except: c3), [c1]);
+      await store.markChatDigested(c1);
+      expect(await store.undigestedChats(), [c3]);
+      expect(c2, isNot(c1));
     });
 
-    dbTest('relevantMemories: pinned first, then word matches, then newest', () async {
-      await store.addMemory('Likes jazz music');
-      await store.addMemory('Bedroom faces the east and gets morning sun');
-      await store.addMemory('Always pinned fact', pinned: true);
-      await store.addMemory('Budget is flexible');
-      final r = await store.relevantMemories('which direction should the bedroom face', limit: 3);
-      expect(r.first.text, 'Always pinned fact');
-      expect(r[1].text, contains('Bedroom'));
-      expect(r.length, 3);
-      for (final m in await store.listMemories()) {
-        await store.deleteMemory(m.id);
+    dbTest('pruneChats keeps the newest, the protected one and the limits', () async {
+      final ids = <int>[];
+      for (var i = 0; i < 8; i++) {
+        final c = await store.createChat();
+        await store.addMessage(c, 'user', 'q$i');
+        await store.markChatDigested(c);
+        ids.add(c);
+        await Future<void>.delayed(const Duration(milliseconds: 2));
       }
-      expect(await store.relevantMemories('anything'), isEmpty);
+      final dropped = await store.pruneChats(keepDigested: 3, keepAny: 30, protect: ids.first);
+      expect(dropped, 4);
+      expect(await store.messages(ids.first), isNotEmpty, reason: 'protected');
+      expect(await store.messages(ids.last), isNotEmpty, reason: 'newest');
+      expect(await store.messages(ids[1]), isEmpty);
+      // Even unsummarised chats are capped.
+      final more = <int>[];
+      for (var i = 0; i < 6; i++) {
+        final c = await store.createChat();
+        await store.addMessage(c, 'user', 'u$i');
+        more.add(c);
+        await Future<void>.delayed(const Duration(milliseconds: 2));
+      }
+      await store.pruneChats(keepDigested: 3, keepAny: 4);
+      expect(await store.messages(more.last), isNotEmpty);
+      expect(await store.messages(more.first), isEmpty);
     });
   });
 
@@ -132,13 +166,15 @@ void main() {
     });
   });
 
-  dbTest('forgetEverything empties memories, chats, messages and reports', () async {
+  dbTest('forgetEverything empties the notebook, summary, chats, messages and reports', () async {
     final chat = await store.currentChatId();
     final id = await store.addMessage(chat, 'assistant', 'x');
     await store.addReport(id, 'Other');
-    await store.addMemory('a fact');
+    await store.insertNote(section: NotebookSection.goals, subject: '', text: 'a fact');
+    await store.setMeta('summary', 'something');
     await store.forgetEverything();
-    expect(await store.listMemories(), isEmpty);
+    expect(await store.listNotes(), isEmpty);
+    expect(await store.getMeta('summary'), isNull);
     expect(await store.messages(chat), isEmpty);
     expect(await store.reportCount(), 0);
     // A fresh chat can start again afterwards.
@@ -150,14 +186,48 @@ void main() {
   dbTest('data written to a file survives closing and reopening', () async {
     final dir = await tempDirectory();
     final path = '$dir/assistant_test.db';
-    final s1 = AssistantStore(() => databaseFactory.openDatabase(path, options: OpenDatabaseOptions(version: 1, onCreate: (db, v) async {
-      await db.execute('CREATE TABLE memories(id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, kind TEXT NOT NULL DEFAULT \'fact\', pinned INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT \'you\', created_at INTEGER NOT NULL, last_used_at INTEGER)');
-    })));
-    await s1.addMemory('persisted');
+    await databaseFactory.deleteDatabase(path);
+    final s1 = AssistantStore.atPath(path);
+    await s1.insertNote(section: NotebookSection.people, subject: 'Sam', text: 'persisted');
+    await s1.setMeta('summary', 'kept too');
     await s1.close();
-    final s2 = AssistantStore(() => databaseFactory.openDatabase(path));
-    expect((await s2.listMemories()).single.text, 'persisted');
+    final s2 = AssistantStore.atPath(path);
+    expect((await s2.listNotes()).single.text, 'persisted');
+    expect(await s2.getMeta('summary'), 'kept too');
     await s2.close();
+    await databaseFactory.deleteDatabase(path);
+  });
+
+  dbTest('a version 1 database (flat memories) upgrades into the notebook', () async {
+    final dir = await tempDirectory();
+    final path = '$dir/assistant_v1.db';
+    await databaseFactory.deleteDatabase(path);
+    final old = await databaseFactory.openDatabase(
+      path,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: (db, v) async {
+          await db.execute("CREATE TABLE memories(id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL, kind TEXT NOT NULL DEFAULT 'fact', pinned INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'you', created_at INTEGER NOT NULL, last_used_at INTEGER)");
+          await db.execute('CREATE TABLE chats(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)');
+          await db.execute("CREATE TABLE messages(id INTEGER PRIMARY KEY AUTOINCREMENT, chat_id INTEGER NOT NULL, role TEXT NOT NULL, body TEXT NOT NULL, sources TEXT NOT NULL DEFAULT '[]', created_at INTEGER NOT NULL, reported INTEGER NOT NULL DEFAULT 0)");
+          await db.execute('CREATE TABLE reports(id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER NOT NULL, reason TEXT NOT NULL, note TEXT, created_at INTEGER NOT NULL)');
+        },
+      ),
+    );
+    await old.insert('memories', {'text': 'Prefers a south-east bed', 'pinned': 1, 'created_at': 1700000000000});
+    await old.insert('chats', {'title': 'Old', 'created_at': 1, 'updated_at': 1});
+    await old.insert('messages', {'chat_id': 1, 'role': 'user', 'body': 'hi', 'created_at': 1});
+    await old.close();
+
+    final s = AssistantStore.atPath(path);
+    final notes = await s.listNotes();
+    expect(notes.single.text, 'Prefers a south-east bed');
+    expect(notes.single.section, NotebookSection.preferences);
+    expect(notes.single.pinned, isTrue);
+    expect(notes.single.byUser, isTrue);
+    expect((await s.messages(1)).single.body, 'hi');
+    expect(await s.undigestedChats(), [1], reason: 'old chats get summarised later');
+    await s.close();
     await databaseFactory.deleteDatabase(path);
   });
 }

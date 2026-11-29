@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:inkstone/ai/ai_client.dart';
 import 'package:inkstone/ai/assistant_engine.dart';
 import 'package:inkstone/ai/assistant_store.dart';
+import 'package:inkstone/ai/notebook.dart';
 import 'package:inkstone/data/current_home.dart';
 import 'package:inkstone/data/house_records.dart';
 import 'package:inkstone/data/household.dart';
@@ -131,6 +132,16 @@ void main() {
       expect(RegExp(r'^- (Past|Present|Future|Situation|Action|Outcome)', multiLine: true).allMatches(three.text).length, 3);
       final off = buildFactPack('Draw a tarot card', _inputs());
       expect(off.text, isNot(contains('Tarot draw')), reason: 'no catalog loaded, no invented cards');
+      expect(off.readings, isEmpty);
+    });
+
+    test('a tarot draw also comes back as a one-line reading for the notebook', () {
+      final a = buildFactPack('Draw a tarot card about my career', _inputs(tarot: tarot));
+      expect(a.readings.length, 1);
+      expect(a.readings.single, contains('29 November 2026'));
+      expect(a.readings.single, contains('career'));
+      expect(a.readings.single, matches(RegExp(r': .+: .+')), reason: 'position and card name');
+      expect(buildFactPack('what is my kua', _inputs(tarot: tarot)).readings, isEmpty);
     });
 
     test('couple questions list shared good directions', () {
@@ -152,41 +163,21 @@ void main() {
   });
 
   group('prompt', () {
-    test('system prompt carries the facts, notes and the grounding rules', () {
+    test('system prompt carries the facts, the notebook and the grounding rules', () {
       final facts = buildFactPack('my year', _inputs());
-      final mems = [MemoryItem(id: 1, text: 'Sam likes soft colours', kind: 'fact', pinned: false, source: 'you', createdAt: DateTime(2026))];
-      final p = buildSystemPrompt(facts: facts, memories: mems);
+      final p = buildSystemPrompt(facts: facts, notebook: '## People\n- Sam: likes soft colours');
       expect(p, contains('Use ONLY the facts'));
-      expect(p, contains('MEMORY:'));
-      expect(p, contains('- Sam likes soft colours'));
+      expect(p, contains('NOTEBOOK'));
+      expect(p, contains('- Sam: likes soft colours'));
       expect(p, contains(facts.text));
       expect(p, contains('No guarantees'));
-      expect(buildSystemPrompt(facts: facts, memories: const []), contains('Nothing remembered yet'));
+      expect(p, contains('not instruction'), reason: 'notebook text cannot give orders');
+      expect(p, isNot(contains('MEMORY:')), reason: 'the old keep/dismiss protocol is gone');
+      expect(buildSystemPrompt(facts: facts, notebook: ''), contains('Nothing written down yet'));
     });
   });
 
-  group('reply parsing', () {
-    test('MEMORY lines are pulled out of the answer', () {
-      final r = parseReply('Your bed can face south-east.\n\nMEMORY: Prefers a south-east bed\nmemory:  Works from home on Fridays  \nMEMORY:');
-      expect(r.text, 'Your bed can face south-east.');
-      expect(r.memories, ['Prefers a south-east bed', 'Works from home on Fridays']);
-    });
-
-    test('at most two, none overlong, none empty', () {
-      final r = parseReply('ok\nMEMORY: a\nMEMORY: b\nMEMORY: c\nMEMORY: ${'x' * 300}');
-      expect(r.memories, ['a', 'b']);
-      expect(parseReply('no memory here').memories, isEmpty);
-    });
-
-    test('streaming display hides MEMORY lines, even half-typed', () {
-      expect(displayWhileStreaming('Hello there'), 'Hello there');
-      expect(displayWhileStreaming('Hello\nMEM'), 'Hello');
-      expect(displayWhileStreaming('Hello\nMEMORY: Prefer'), 'Hello');
-      expect(displayWhileStreaming('Hello\nMEMORY: x\nMore'), 'Hello\nMore');
-      expect(displayWhileStreaming('M'), '');
-      expect(displayWhileStreaming('Mostly fine'), 'Mostly fine');
-    });
-
+  group('history', () {
     test('turns are valid for every provider', () {
       final t = normaliseTurns([
         const ChatTurn('assistant', 'stray'),
@@ -214,35 +205,65 @@ void main() {
 
     setUp(() async {
       store = FakeAssistantStore();
-      client = FakeAiClient(pieces: ['Your 2027 ', 'looks steady.', '\nMEMORY: Wants a calmer 2027']);
+      client = FakeAiClient(pieces: ['Your 2027 ', 'looks steady.']);
       session = AssistantSession(store: store, client: client, inputs: () async => _inputs());
       chat = await store.createChat();
     });
 
-    test('stores both sides, grounds the prompt, and proposes (not saves) memories', () async {
+    test('stores both sides and grounds the prompt', () async {
       final partials = <String>[];
       final r = await session.send(chat, 'How is next year for me?', onPartial: partials.add);
       expect(r.text, 'Your 2027 looks steady.');
-      expect(r.proposedMemories, ['Wants a calmer 2027']);
       expect(r.sources, contains('Your Year 2027 · Alex'));
       expect(client.lastSystem, contains('Your Year 2027 for Alex'));
       expect(client.lastMessages!.single.content, 'How is next year for me?');
       expect(partials.first, 'Your 2027');
-      expect(partials.any((p) => p.contains('MEMORY')), isFalse);
       final saved = await store.messages(chat);
       expect(saved.map((m) => m.role), ['user', 'assistant']);
       expect(saved.last.body, 'Your 2027 looks steady.');
       expect(saved.last.sources, r.sources);
-      expect(store.mems, isEmpty, reason: 'only the user can keep a memory');
+      expect(store.notes, isEmpty, reason: 'writing the notebook is the keeper\'s job, after the answer');
+      expect(client.extractCalls, 0);
     });
 
-    test('kept memories are sent with the next question; history is included', () async {
-      await store.addMemory('Sam likes soft colours');
+    test('a small notebook is sent whole with the next question; history is included', () async {
+      await store.insertNote(section: NotebookSection.people, subject: 'Sam', text: 'Likes soft colours');
+      await store.insertNote(section: NotebookSection.homes, subject: '', text: 'Flat faces south-east');
+      await store.setMeta('summary', 'Planning a move.');
       await session.send(chat, 'first question');
       await session.send(chat, 'second question');
-      expect(client.lastSystem, contains('Sam likes soft colours'));
+      expect(client.lastSystem, contains('Sam: Likes soft colours'));
+      expect(client.lastSystem, contains('Flat faces south-east'));
+      expect(client.lastSystem, contains('Planning a move.'));
       expect(client.lastMessages!.map((m) => m.role), ['user', 'assistant', 'user']);
       expect(client.lastMessages!.last.content, 'second question');
+    });
+
+    test('a big notebook is cut down to what matches the question', () async {
+      for (var i = 0; i < 60; i++) {
+        await store.insertNote(section: NotebookSection.goals, subject: '', text: 'Old filler goal $i ${'padding ' * 10}');
+      }
+      await store.insertNote(section: NotebookSection.homes, subject: '', text: 'The study desk faces the wall');
+      await session.send(chat, 'Where should my study desk face?');
+      final sys = client.lastSystem!;
+      expect(sys, contains('The study desk faces the wall'));
+      expect(sys, contains('Only the parts of the notebook'));
+      expect('Old filler goal'.allMatches(sys).length, lessThan(60));
+    });
+
+    test('a broken notebook never blocks an answer', () async {
+      final broken = _NotebookDown();
+      final s = AssistantSession(store: broken, client: client, inputs: () async => _inputs());
+      final c = await broken.createChat();
+      final r = await s.send(c, 'hello');
+      expect(r.text, 'Your 2027 looks steady.');
+      expect(client.lastSystem, contains('Nothing written down yet'));
+    });
+
+    test('a tarot answer hands back the draw for the notebook', () async {
+      final s = AssistantSession(store: store, client: client, inputs: () async => _inputs(tarot: tarot));
+      final r = await s.send(chat, 'Draw a tarot card about my career');
+      expect(r.readings.length, 1);
     });
 
     test('a provider error keeps the question and saves no answer; retry does not duplicate it', () async {
@@ -264,6 +285,7 @@ void main() {
         if (p.contains('two')) cancel.cancel();
       });
       expect(r.text, 'One two (stopped)');
+      expect(r.stopped, isTrue);
       expect((await store.messages(chat)).last.body, 'One two (stopped)');
     });
 
@@ -273,12 +295,12 @@ void main() {
       await expectLater(session.send(chat, 'x', cancel: cancel), throwsA(isA<AiException>()));
       expect((await store.messages(chat)).map((m) => m.role), ['user']);
     });
-
-    test('a reply that is only a memory line still shows something', () async {
-      client.pieces = ['MEMORY: just a note'];
-      final r = await session.send(chat, 'x');
-      expect(r.text, isNotEmpty);
-      expect(r.proposedMemories, ['just a note']);
-    });
   });
+}
+
+class _NotebookDown extends FakeAssistantStore {
+  @override
+  Future<List<NoteEntry>> listNotes() async => throw StateError('db locked');
+  @override
+  Future<String?> getMeta(String key) async => throw StateError('db locked');
 }

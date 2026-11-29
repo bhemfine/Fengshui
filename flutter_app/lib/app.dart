@@ -22,7 +22,10 @@ class _InkstoneAppState extends State<InkstoneApp> {
     // A listing link shared from another app opens the import screen.
     ShareIntent.listen((text) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        appRouter.push(Routes.listingImport, extra: ListingImportArgs(text: text));
+        appRouter.push(
+          Routes.listingImport,
+          extra: ListingImportArgs(text: text),
+        );
       });
     });
   }

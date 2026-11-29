@@ -1,5 +1,6 @@
 import '../ai/ai_settings.dart';
 import '../ai/assistant_store.dart';
+import '../ai/notebook_files.dart';
 import 'crash_log.dart';
 import 'current_home.dart';
 import 'house_records.dart';
@@ -16,6 +17,7 @@ Future<void> deleteAllUserData() async {
   try {
     await AssistantStore.instance.deleteDatabaseFile();
   } catch (_) {}
+  await NotebookFiles.delete();
   await DailyNotifications.cancel();
   await HomePlanStore.remove();
   await CrashLogStore.clear();
