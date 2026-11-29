@@ -1,4 +1,4 @@
-# Lumen Fate prototype (B3 — softer gold astrolabe)
+# SG Oracle Fate prototype (B3 — softer gold astrolabe)
 
 Clickable HTML/CSS/JS mock of the Ultimate Feng Shui Android app, restyled in the approved **Option B3** look for **bhemfine** to build in Flutter.
 

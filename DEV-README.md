@@ -1,4 +1,4 @@
-# Lumen Fate — development assets (Android-only Flutter app)
+# SG Oracle Fate — development assets (Android-only Flutter app)
 
 | Folder | What |
 |---|---|

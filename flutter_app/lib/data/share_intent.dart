@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Text shared to Lumen Fate from another app (Android "Share" → Lumen Fate),
+/// Text shared to SG Oracle Fate from another app (Android "Share" → SG Oracle Fate),
 /// e.g. a PropertyGuru, 99.co or HDB Flat Portal link. Handled in memory only.
 class ShareIntent {
   static const _channel = MethodChannel('com.inkstone.app/share');

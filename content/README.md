@@ -1,4 +1,4 @@
-# Lumen Fate content (JSON, English with Chinese terms + pinyin + translation)
+# SG Oracle Fate content (JSON, English with Chinese terms + pinyin + translation)
 
 | File | Contents |
 |---|---|

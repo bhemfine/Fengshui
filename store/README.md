@@ -1,6 +1,6 @@
-# Lumen Fate: Google Play store and legal text
+# SG Oracle Fate: Google Play store and legal text
 
-This folder holds the store listing and legal text for the Lumen Fate Android app. The application id remains `com.inkstone.app` until a Play Store decision is made (it cannot change after first upload).
+This folder holds the store listing and legal text for the SG Oracle Fate Android app. The application id remains `com.inkstone.app` until a Play Store decision is made (it cannot change after first upload).
 
 | File | What it is |
 | --- | --- |

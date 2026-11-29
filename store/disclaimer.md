@@ -1,4 +1,4 @@
-# Lumen Fate Disclaimer
+# SG Oracle Fate Disclaimer
 
 Effective: [date] · [Publisher name] · [support email]
 
@@ -11,7 +11,7 @@ Effective: [date] · [Publisher name] · [support email]
 ## Full disclaimer
 
 **Entertainment and cultural guidance.**
-Lumen Fate presents traditional Chinese metaphysics and related practices, including feng shui, BaZi, Flying Stars, almanac dates, tarot, palm and face reading, astrology and I Ching. These are offered for entertainment, reflection and cultural interest. They are not scientifically proven. Different schools may disagree, and every reading states the method used.
+SG Oracle Fate presents traditional Chinese metaphysics and related practices, including feng shui, BaZi, Flying Stars, almanac dates, tarot, palm and face reading, astrology and I Ching. These are offered for entertainment, reflection and cultural interest. They are not scientifically proven. Different schools may disagree, and every reading states the method used.
 
 **Not professional advice.**
 Nothing in the app is medical, psychological, financial, investment, legal, tax or property advice. Do not delay or replace professional care or advice because of a reading. If you have a health concern, see a doctor. For money matters, see a licensed financial adviser. For legal matters, see a lawyer.
