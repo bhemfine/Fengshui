@@ -200,10 +200,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
     return InkstoneScaffold(
-      stickyCta: MidnightButton(
-        label: 'See plans',
-        onPressed: () => context.push(Routes.paywall),
-      ),
       children: [
         const ScreenTitle(title: 'Me'),
         InkstoneCard(
@@ -266,17 +262,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         nav(
           'Family',
           '${shortName(partner)} — partner, Kua ${partner.kua.kua}',
-          () => showInkSnack(context, 'Family details are example only'),
-        ),
-        nav(
-          'Bookings',
-          'Tue 24 Nov with Master Tan',
-          () => context.push(Routes.bookingConfirm),
-        ),
-        nav(
-          'Prescription',
-          'View example prescription',
-          () => context.push(Routes.prescription),
+          () => showInkSnack(context, 'Partner details cannot be changed in the app yet.'),
         ),
         InkstoneCard(
           child: Column(

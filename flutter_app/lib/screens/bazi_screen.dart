@@ -26,8 +26,8 @@ class BaziScreen extends StatelessWidget {
       example: me.example,
       fallbackRoute: Routes.readings,
       stickyCta: MidnightButton(
-        label: 'Ask a master',
-        onPressed: () => context.go(Routes.masters),
+        label: 'See your year',
+        onPressed: () => context.push(Routes.yearly),
       ),
       children: [
         Wrap(

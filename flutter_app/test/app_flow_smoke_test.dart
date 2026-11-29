@@ -70,6 +70,33 @@ void main() {
     ListingImportScreen.networkEnabled = false;
   });
 
+  testWidgets('no fake features on the main path: 4 tabs, no sign-in, no plans or bookings', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(const InkstoneApp());
+    await _go(tester, Routes.welcome);
+    expect(find.textContaining('sign in'), findsNothing);
+    expect(find.textContaining('masters'), findsNothing);
+    await markOnboardingComplete();
+    await _go(tester, Routes.today);
+    for (final t in ['Today', 'Home', 'Readings', 'Me']) {
+      expect(find.text(t), findsWidgets, reason: t);
+    }
+    expect(find.text('Masters'), findsNothing);
+    await _go(tester, Routes.profile);
+    expect(find.text('See plans'), findsNothing);
+    expect(find.textContaining('Master Tan'), findsNothing);
+    expect(find.text('Prescription'), findsNothing);
+    await _go(tester, Routes.readings);
+    await _see(tester, find.textContaining('Palm reading is still an example'));
+    expect(find.text('Ask the Oracle'), findsOneWidget);
+    await _go(tester, Routes.shop);
+    expect(find.text('Buy'), findsNothing);
+  });
+
   testWidgets('every main screen opens and its primary action works', (
     tester,
   ) async {
