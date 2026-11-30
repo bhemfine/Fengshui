@@ -17,6 +17,9 @@ enum AiErrorKind {
   insecureUrl,
   badResponse,
   noModel,
+
+  /// The model or server cannot use tools; the app falls back to plain chat.
+  toolsUnsupported,
 }
 
 /// Anything that goes wrong talking to a provider. [message] is already safe
@@ -37,6 +40,46 @@ class ChatTurn {
   /// 'user' or 'assistant'.
   final String role;
   final String content;
+}
+
+/// A function the model may call, with a JSON Schema for its arguments.
+class AiTool {
+  const AiTool({required this.name, required this.description, required this.parameters});
+  final String name;
+  final String description;
+  final Map<String, Object?> parameters;
+}
+
+class AiToolCall {
+  const AiToolCall({required this.id, required this.name, required this.args});
+  final String id;
+  final String name;
+  final Map<String, Object?> args;
+}
+
+class AiToolResult {
+  const AiToolResult({required this.callId, required this.name, required this.content});
+  final String callId;
+  final String name;
+  final String content;
+}
+
+/// One message in a conversation that uses tools.
+class AiMessage {
+  const AiMessage.user(this.text) : role = 'user', toolCalls = const [], toolResults = const [];
+  const AiMessage.assistant(this.text, {this.toolCalls = const []}) : role = 'assistant', toolResults = const [];
+  const AiMessage.toolResults(this.toolResults) : role = 'tool', text = '', toolCalls = const [];
+  final String role;
+  final String text;
+  final List<AiToolCall> toolCalls;
+  final List<AiToolResult> toolResults;
+}
+
+/// What the model answered in one step: text, tool calls, or both.
+class AiStep {
+  const AiStep({this.text = '', this.toolCalls = const []});
+  final String text;
+  final List<AiToolCall> toolCalls;
 }
 
 class AiModelInfo {
@@ -148,6 +191,21 @@ abstract class AiClient {
     required List<ChatTurn> messages,
     int maxTokens = 1024,
   });
+
+  /// One non-streamed step with [tools] offered. Throws [AiException];
+  /// [AiErrorKind.toolsUnsupported] when the model cannot use tools.
+  Future<AiStep> step({
+    required String system,
+    required List<AiMessage> messages,
+    required List<AiTool> tools,
+    int maxTokens = 1200,
+  });
+}
+
+/// True when an error body says the model or server does not do tools.
+bool _saysNoTools(String body) {
+  final b = body.toLowerCase();
+  return b.contains('tool') && (b.contains('not support') || b.contains('unsupported') || b.contains('does not support') || b.contains('not available'));
 }
 
 AiClient createAiClient(AiConfig config, {http.Client? httpClient, AiTimeouts timeouts = const AiTimeouts()}) {
@@ -258,6 +316,43 @@ abstract class _BaseClient implements AiClient {
       throw _httpError(resp.statusCode, b);
     }
     return resp;
+  }
+
+  /// POST a JSON body and read the whole JSON answer.
+  Future<Map<String, Object?>> _postJson(Uri uri, Map<String, String> headers, Object body) async {
+    http.Response r;
+    try {
+      r = await client.post(uri, headers: headers, body: jsonEncode(body)).timeout(timeouts.firstByte);
+    } catch (e) {
+      throw _netError(e);
+    }
+    if (r.statusCode != 200) {
+      if ((r.statusCode == 400 || r.statusCode == 404 || r.statusCode == 422) && _saysNoTools(r.body)) {
+        throw _err(AiErrorKind.toolsUnsupported, 'This model cannot use the app\'s tools.', status: r.statusCode);
+      }
+      throw _httpError(r.statusCode, r.body);
+    }
+    try {
+      final j = jsonDecode(utf8.decode(r.bodyBytes));
+      if (j is Map<String, Object?>) {
+        if (j['error'] != null) throw _httpError(500, r.body);
+        return j;
+      }
+    } on AiException {
+      rethrow;
+    } catch (_) {}
+    throw _err(AiErrorKind.badResponse, 'The answer was not in the expected format.');
+  }
+
+  static Map<String, Object?> _args(Object? raw) {
+    if (raw is Map) return Map<String, Object?>.from(raw);
+    if (raw is String && raw.trim().isNotEmpty) {
+      try {
+        final j = jsonDecode(raw);
+        if (j is Map) return Map<String, Object?>.from(j);
+      } catch (_) {}
+    }
+    return const {};
   }
 
   /// SSE `data:` payloads, or one whole JSON body when the server did not stream.
@@ -402,6 +497,56 @@ class AnthropicClient extends _BaseClient {
     }
     if (!got) throw _err(AiErrorKind.badResponse, 'The AI service sent an empty answer.');
   }
+
+  @override
+  Future<AiStep> step({
+    required String system,
+    required List<AiMessage> messages,
+    required List<AiTool> tools,
+    int maxTokens = 1200,
+  }) async {
+    if (_key.isEmpty) throw _err(AiErrorKind.badKey, 'Paste your Claude API key in AI assistant settings.');
+    if (config.model.trim().isEmpty) throw _err(AiErrorKind.noModel, 'Choose a model in AI assistant settings first.');
+    final j = await _postJson(_u('/v1/messages'), _headers, {
+      'model': config.model,
+      'max_tokens': maxTokens,
+      'system': system,
+      'tools': [
+        for (final t in tools) {'name': t.name, 'description': t.description, 'input_schema': t.parameters},
+      ],
+      'messages': [
+        for (final m in messages) {'role': m.role == 'tool' ? 'user' : m.role, 'content': AnthropicClientTools._content(m)},
+      ],
+    });
+    final text = StringBuffer();
+    final calls = <AiToolCall>[];
+    for (final b in (j['content'] as List? ?? const [])) {
+      if (b is! Map) continue;
+      if (b['type'] == 'text' && b['text'] is String) text.write(b['text']);
+      if (b['type'] == 'tool_use' && b['name'] is String) {
+        calls.add(AiToolCall(id: '${b['id']}', name: b['name'] as String, args: _BaseClient._args(b['input'])));
+      }
+    }
+    if (text.isEmpty && calls.isEmpty) throw _err(AiErrorKind.badResponse, 'The AI service sent an empty answer.');
+    return AiStep(text: text.toString(), toolCalls: calls);
+  }
+}
+
+extension AnthropicClientTools on AnthropicClient {
+  static Object _content(AiMessage m) {
+    if (m.role == 'tool') {
+      return [
+        for (final r in m.toolResults) {'type': 'tool_result', 'tool_use_id': r.callId, 'content': r.content},
+      ];
+    }
+    if (m.role == 'assistant' && m.toolCalls.isNotEmpty) {
+      return [
+        if (m.text.isNotEmpty) {'type': 'text', 'text': m.text},
+        for (final c in m.toolCalls) {'type': 'tool_use', 'id': c.id, 'name': c.name, 'input': c.args},
+      ];
+    }
+    return m.text;
+  }
 }
 
 /// OpenRouter and any OpenAI-compatible server (Ollama, LM Studio, vLLM, ...).
@@ -516,5 +661,68 @@ class OpenAiCompatClient extends _BaseClient {
       }
     }
     if (!got) throw _err(AiErrorKind.badResponse, 'The AI service sent an empty answer. Is the model name right?');
+  }
+
+  @override
+  Future<AiStep> step({
+    required String system,
+    required List<AiMessage> messages,
+    required List<AiTool> tools,
+    int maxTokens = 1200,
+  }) async {
+    if (_isOpenRouter && _key.isEmpty) {
+      throw _err(AiErrorKind.badKey, 'Paste your OpenRouter API key in AI assistant settings.');
+    }
+    if (config.model.trim().isEmpty) throw _err(AiErrorKind.noModel, 'Choose a model in AI assistant settings first.');
+    final j = await _postJson(_u('/chat/completions'), _headers, {
+      'model': config.model,
+      'max_tokens': maxTokens,
+      'stream': false,
+      'tools': [
+        for (final t in tools)
+          {
+            'type': 'function',
+            'function': {'name': t.name, 'description': t.description, 'parameters': t.parameters},
+          },
+      ],
+      'messages': [
+        {'role': 'system', 'content': system},
+        for (final m in messages)
+          if (m.role == 'tool')
+            for (final r in m.toolResults) {'role': 'tool', 'tool_call_id': r.callId, 'content': r.content}
+          else if (m.role == 'assistant' && m.toolCalls.isNotEmpty)
+            {
+              'role': 'assistant',
+              'content': m.text.isEmpty ? null : m.text,
+              'tool_calls': [
+                for (final c in m.toolCalls)
+                  {
+                    'id': c.id,
+                    'type': 'function',
+                    'function': {'name': c.name, 'arguments': jsonEncode(c.args)},
+                  },
+              ],
+            }
+          else
+            {'role': m.role, 'content': m.text},
+      ],
+    });
+    final choices = j['choices'];
+    if (choices is! List || choices.isEmpty || choices.first is! Map) {
+      throw _err(AiErrorKind.badResponse, 'The AI service sent an empty answer. Is the model name right?');
+    }
+    final msg = (choices.first as Map)['message'];
+    if (msg is! Map) throw _err(AiErrorKind.badResponse, 'The AI service sent an empty answer.');
+    final calls = <AiToolCall>[];
+    var n = 0;
+    for (final c in (msg['tool_calls'] as List? ?? const [])) {
+      if (c is! Map) continue;
+      final f = c['function'];
+      if (f is! Map || f['name'] is! String) continue;
+      calls.add(AiToolCall(id: '${c['id'] ?? 'call_${n++}'}', name: f['name'] as String, args: _BaseClient._args(f['arguments'])));
+    }
+    final text = msg['content'] is String ? msg['content'] as String : '';
+    if (text.isEmpty && calls.isEmpty) throw _err(AiErrorKind.badResponse, 'The AI service sent an empty answer.');
+    return AiStep(text: text, toolCalls: calls);
   }
 }

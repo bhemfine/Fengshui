@@ -608,4 +608,8 @@ class _SlowClient implements AiClient {
     onEnd();
     yield '{"notes":[],"forget":[],"summary":"Done."}';
   }
+
+  @override
+  Future<AiStep> step({required String system, required List<AiMessage> messages, required List<AiTool> tools, int maxTokens = 1200}) =>
+      throw AiException(AiErrorKind.toolsUnsupported, 'no tools');
 }

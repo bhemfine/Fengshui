@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:inkstone/data/bazi_reading.dart';
+import 'package:inkstone_engine/inkstone_engine.dart' show Gender;
+import 'package:inkstone/data/notifications.dart';
+import 'package:inkstone/ai/assistant_tools.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkstone/ai/ai_client.dart';
@@ -31,12 +35,16 @@ const _suggestions = [
 ];
 
 class _Msg {
-  _Msg({required this.id, required this.role, required this.body, this.sources = const [], this.reported = false});
+  _Msg({required this.id, required this.role, required this.body, this.sources = const [], this.reported = false, List<AssistantAction> actions = const []})
+    : actions = List.of(actions);
   final int id;
   final String role;
   final String body;
   final List<String> sources;
   bool reported;
+
+  /// Changes offered under this answer; removed once done or declined.
+  final List<AssistantAction> actions;
 }
 
 /// Ask the Oracle: chat that uses the app's own engines first, then the AI the
@@ -63,6 +71,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
   bool _ready = false;
   bool _sending = false;
   String _stream = '';
+  String _status = '';
   String? _error;
   String? _failedQuestion;
   String? _dbError;
@@ -241,6 +250,10 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     try {
       tarot = await TarotCatalog.load();
     } catch (_) {}
+    BaziTexts? bazi;
+    try {
+      bazi = await BaziTexts.load();
+    } catch (_) {}
     return AssistantInputs(
       people: household.value,
       home: currentHome.value,
@@ -248,6 +261,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       now: DateTime.now(),
       content: content,
       tarot: tarot,
+      baziTexts: bazi,
     );
   }
 
@@ -269,6 +283,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       }
       _sending = true;
       _stream = '';
+      _status = '';
       _error = null;
       _failedQuestion = null;
       _cancel = cancel;
@@ -278,6 +293,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       store: _store,
       client: aiClientFactory(cfg),
       inputs: widget.inputs ?? _defaultInputs,
+      toolsKey: '${cfg.provider.name}:${cfg.model}',
     );
     try {
       final reply = await session.send(
@@ -290,10 +306,13 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
           setState(() => _stream = p);
           _jump();
         },
+        onStatus: (s) {
+          if (mounted) setState(() => _status = s);
+        },
       );
       if (!mounted) return;
       setState(() {
-        _msgs.add(_Msg(id: reply.messageId, role: 'assistant', body: reply.text, sources: reply.sources));
+        _msgs.add(_Msg(id: reply.messageId, role: 'assistant', body: reply.text, sources: reply.sources, actions: reply.actions));
       });
       unawaited(_remember(chatId, text, reply, cfg));
     } on AiException catch (e) {
@@ -317,6 +336,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
         setState(() {
           _sending = false;
           _stream = '';
+          _status = '';
           _cancel = null;
         });
         _jump();
@@ -606,6 +626,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                 ),
               ],
             ),
+            for (final a in m.actions) _actionCard(m, a),
             if (noted != null && noted.isNotEmpty)
               Padding(
                 key: Key('noted-${m.id}'),
@@ -619,6 +640,80 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
         ],
       ),
     );
+  }
+
+  Widget _actionCard(_Msg m, AssistantAction a) => Padding(
+    key: Key('action-${m.id}-${a.kind}'),
+    padding: const EdgeInsets.only(top: 6),
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
+      child: InkstoneCard(
+        margin: EdgeInsets.zero,
+        borderColor: AppColors.gold2,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(a.title, style: InkText.body(weight: FontWeight.w600)),
+            if (a.detail.isNotEmpty) Text(a.detail, style: InkText.small),
+            const SizedBox(height: 8),
+            ButtonRow(
+              first: MidnightButton(key: Key('action-do-${m.id}-${a.kind}'), label: a.kind == 'open_screen' ? 'Open' : 'Do it', onPressed: () => _doAction(m, a)),
+              second: GhostButton(label: 'No thanks', onPressed: () => setState(() => m.actions.remove(a))),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  /// Runs a change the assistant offered, after the user tapped it.
+  Future<void> _doAction(_Msg m, AssistantAction a) async {
+    try {
+      switch (a.kind) {
+        case 'add_family_member':
+          final d = DateTime.parse('${a.args['birth_date']}');
+          final t = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch('${a.args['birth_time'] ?? ''}');
+          await addFamilyMember(KuaPerson(
+            name: '${a.args['name']}'.trim(),
+            birth: DateTime(d.year, d.month, d.day, t == null ? 12 : int.parse(t.group(1)!), t == null ? 0 : int.parse(t.group(2)!)),
+            gender: '${a.args['gender']}' == 'male' ? Gender.male : Gender.female,
+            timeKnown: t != null,
+            relation: '${a.args['relation']}',
+          ));
+          if (mounted) showInkSnack(context, 'Added ${a.args['name']} to your family.');
+        case 'daily_reminder':
+          final time = '${a.args['time']}';
+          if (time == 'off') {
+            await DailyNotifications.cancel();
+            if (mounted) showInkSnack(context, 'Daily reminder turned off.');
+          } else {
+            if (!await DailyNotifications.requestPermission()) {
+              if (mounted) showInkSnack(context, 'Notifications are off in system settings.');
+              return;
+            }
+            final p = time.split(':');
+            await DailyNotifications.enable(hour: int.parse(p[0]), minute: int.parse(p[1]));
+            if (mounted) showInkSnack(context, 'Daily card reminder set for $time.');
+          }
+        case 'open_screen':
+          final route = switch ('${a.args['screen']}') {
+            'good_dates' => Routes.goodDates,
+            'read_my_home' => Routes.readHome,
+            'bazi' => Routes.bazi,
+            'your_year' => Routes.yearly,
+            'family' => Routes.family,
+            'backup' => Routes.backup,
+            'home' => Routes.homeHub,
+            'tarot' => Routes.tarot,
+            'month' => Routes.monthly,
+            _ => null,
+          };
+          if (route != null && mounted) unawaited(context.push(route));
+      }
+      if (mounted) setState(() => m.actions.remove(a));
+    } catch (_) {
+      if (mounted) showInkSnack(context, 'That did not work. You can do it from the app\'s screens instead.');
+    }
   }
 
   Widget _typing() => Padding(
@@ -635,7 +730,13 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AppColors.goldDim),
           ),
-          child: Text(_stream.isEmpty ? 'Working it out…' : _stream, style: InkText.body(size: 15.5, color: _stream.isEmpty ? AppColors.ivory2 : AppColors.ivory)),
+          child: Semantics(
+            liveRegion: true,
+            child: Text(
+              _stream.isNotEmpty ? _stream : (_status.isEmpty ? 'Working it out…' : '$_status…'),
+              style: InkText.body(size: 15.5, color: _stream.isEmpty ? AppColors.ivory2 : AppColors.ivory),
+            ),
+          ),
         ),
       ),
     ),
