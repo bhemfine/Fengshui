@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../data/data_cipher.dart';
 import 'notebook.dart';
 
 class StoredMessage {
@@ -29,7 +30,9 @@ class StoredMessage {
 typedef DbOpener = Future<Database> Function();
 
 /// Assistant notebook, chat history and answer reports. SQLite on this phone
-/// only. Not encrypted yet (PLAN.md section 24: SQLCipher is a later phase);
+/// only. Everything the user or the assistant wrote (note text and subject,
+/// messages, the summary, chat titles, report notes) is encrypted with
+/// [DataCipher] before it is stored; ids, dates and flags are not.
 /// "Forget everything" and "Delete my data" remove it.
 class AssistantStore {
   AssistantStore(this._open);
@@ -132,10 +135,40 @@ class AssistantStore {
   Future<Database> get _database async {
     final d = _db;
     if (d != null && d.isOpen) return d;
-    return _opening ??= _open().then((x) {
+    return _opening ??= _open().then((x) async {
+      await _encryptOldRows(x);
       _db = x;
       return x;
     }).whenComplete(() => _opening = null);
+  }
+
+  static Future<String> _enc(String s) => DataCipher.encrypt(s);
+  static Future<String> _dec(Object? s) async => (await DataCipher.decrypt(s as String?)) ?? '';
+
+  /// Databases written before encryption: encrypt their text once.
+  static Future<void> _encryptOldRows(Database db) async {
+    try {
+      final done = await db.query('meta', where: 'key = ?', whereArgs: ['cipher.v1'], limit: 1);
+      if (done.isNotEmpty) return;
+      Future<void> table(String t, List<String> cols, {String idCol = 'id'}) async {
+        for (final r in await db.query(t)) {
+          final values = <String, Object?>{};
+          for (final c in cols) {
+            final v = r[c];
+            if (v is String && v.isNotEmpty && !DataCipher.isEncrypted(v)) values[c] = await _enc(v);
+          }
+          if (values.isNotEmpty) await db.update(t, values, where: '$idCol = ?', whereArgs: [r[idCol]]);
+        }
+      }
+      await table('notes', ['text', 'subject']);
+      await table('messages', ['body']);
+      await table('chats', ['title']);
+      await table('reports', ['note']);
+      await table('meta', ['value'], idCol: 'key');
+      await db.insert('meta', {'key': 'cipher.v1', 'value': 'done'}, conflictAlgorithm: ConflictAlgorithm.replace);
+    } catch (_) {
+      // Tried again at the next start.
+    }
   }
 
   Future<void> close() async {
@@ -148,11 +181,11 @@ class AssistantStore {
 
   // -- notebook -------------------------------------------------------------
 
-  NoteEntry _note(Map<String, Object?> r) => NoteEntry(
+  Future<NoteEntry> _note(Map<String, Object?> r) async => NoteEntry(
     id: r['id'] as int,
     section: NotebookSection.parse(r['section'] as String) ?? NotebookSection.preferences,
-    subject: (r['subject'] as String?) ?? '',
-    text: r['text'] as String,
+    subject: await _dec(r['subject']),
+    text: await _dec(r['text']),
     pinned: (r['pinned'] as int) == 1,
     source: (r['source'] as String?) ?? 'auto',
     createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int),
@@ -163,7 +196,7 @@ class AssistantStore {
   Future<List<NoteEntry>> listNotes() async {
     final db = await _database;
     final rows = await db.query('notes', orderBy: 'updated_at DESC, id DESC');
-    return rows.map(_note).toList();
+    return [for (final r in rows) await _note(r)];
   }
 
   Future<int> insertNote({
@@ -178,8 +211,8 @@ class AssistantStore {
     final t = (at ?? DateTime.now()).millisecondsSinceEpoch;
     return db.insert('notes', {
       'section': section.name,
-      'subject': subject,
-      'text': text,
+      'subject': await _enc(subject),
+      'text': await _enc(text),
       'pinned': pinned ? 1 : 0,
       'source': source,
       'created_at': t,
@@ -190,8 +223,8 @@ class AssistantStore {
   /// Changes the given fields; [touch] sets "last updated" (otherwise it stays).
   Future<void> updateNote(int id, {String? text, String? subject, NotebookSection? section, String? source, DateTime? touch}) async {
     final values = <String, Object?>{
-      'text': ?text,
-      'subject': ?subject,
+      if (text != null) 'text': await _enc(text),
+      if (subject != null) 'subject': await _enc(subject),
       if (section != null) 'section': section.name,
       'source': ?source,
       if (touch != null) 'updated_at': touch.millisecondsSinceEpoch,
@@ -214,7 +247,7 @@ class AssistantStore {
   Future<String?> getMeta(String key) async {
     final db = await _database;
     final rows = await db.query('meta', where: 'key = ?', whereArgs: [key], limit: 1);
-    return rows.isEmpty ? null : rows.first['value'] as String;
+    return rows.isEmpty ? null : await _dec(rows.first['value']);
   }
 
   /// A null value removes the key.
@@ -223,7 +256,7 @@ class AssistantStore {
     if (value == null) {
       await db.delete('meta', where: 'key = ?', whereArgs: [key]);
     } else {
-      await db.insert('meta', {'key': key, 'value': value}, conflictAlgorithm: ConflictAlgorithm.replace);
+      await db.insert('meta', {'key': key, 'value': await _enc(value)}, conflictAlgorithm: ConflictAlgorithm.replace);
     }
   }
 
@@ -232,7 +265,7 @@ class AssistantStore {
   Future<int> createChat({String title = 'New chat'}) async {
     final db = await _database;
     final n = _now();
-    return db.insert('chats', {'title': title, 'created_at': n, 'updated_at': n});
+    return db.insert('chats', {'title': await _enc(title), 'created_at': n, 'updated_at': n});
   }
 
   /// The most recent chat, or a new one.
@@ -249,7 +282,7 @@ class AssistantStore {
     final id = await db.insert('messages', {
       'chat_id': chatId,
       'role': role,
-      'body': body,
+      'body': await _enc(body),
       'sources': jsonEncode(sources),
       'created_at': n,
     });
@@ -261,27 +294,29 @@ class AssistantStore {
   Future<void> setChatTitle(int chatId, String title) async {
     final db = await _database;
     final t = title.trim();
-    await db.update('chats', {'title': t.length > 60 ? t.substring(0, 60) : t}, where: 'id = ?', whereArgs: [chatId]);
+    await db.update('chats', {'title': await _enc(t.length > 60 ? t.substring(0, 60) : t)}, where: 'id = ?', whereArgs: [chatId]);
   }
 
   Future<List<StoredMessage>> messages(int chatId) async {
     final db = await _database;
     final rows = await db.query('messages', where: 'chat_id = ?', whereArgs: [chatId], orderBy: 'id ASC');
-    return rows.map((r) {
+    final out = <StoredMessage>[];
+    for (final r in rows) {
       var src = <String>[];
       try {
         src = [for (final x in jsonDecode(r['sources'] as String) as List) '$x'];
       } catch (_) {}
-      return StoredMessage(
+      out.add(StoredMessage(
         id: r['id'] as int,
         chatId: chatId,
         role: r['role'] as String,
-        body: r['body'] as String,
+        body: await _dec(r['body']),
         sources: src,
         createdAt: DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int),
         reported: (r['reported'] as int) == 1,
-      );
-    }).toList();
+      ));
+    }
+    return out;
   }
 
   Future<void> markChatDigested(int chatId) async {
@@ -328,7 +363,7 @@ class AssistantStore {
 
   Future<void> addReport(int messageId, String reason, {String? note}) async {
     final db = await _database;
-    await db.insert('reports', {'message_id': messageId, 'reason': reason, 'note': note, 'created_at': _now()});
+    await db.insert('reports', {'message_id': messageId, 'reason': reason, 'note': note == null ? null : await _enc(note), 'created_at': _now()});
     await db.update('messages', {'reported': 1}, where: 'id = ?', whereArgs: [messageId]);
   }
 
