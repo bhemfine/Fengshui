@@ -2279,3 +2279,18 @@ Approved by the owner ("go all"). Code and tests only; **no APK built**. Flutter
 - **Docs.** Privacy policy opening sections now describe encryption and backup. Licence page credits the fonts, GeoNames and DE421.
 
 **Still needs the owner:** practitioner review of the BaZi and natal texts; release signing and app id; billing or free launch; map licence; listing-import legal view; hosted privacy policy; a real-phone test (backup save/restore through the document picker, Keystore, notifications, tool calls with a real key).
+
+---
+
+## 27. Owner feedback pass (30 Nov 2026): Oracle memory, tarot animation, photos, centre button, masters, good hours, natal views
+
+Approved plan in seven phases plus checks. Code and tests: `flutter analyze` 0 errors and 0 warnings, `flutter test` 412 pass, engine `dart test` 122 pass.
+
+- **Memory that fades.** Assistant-written tarot notes fade after 3 days (at most 10 kept), goals after 6 months without mention; people, homes, dates and preferences are kept; pinned and user-written notes never fade. Faded notes are cleared before anything is sent. What I remember shows how long each section lasts; a tarot answer says "Tarot draws are remembered for 3 days".
+- **Ask as the centre button.** Bottom bar: Today, Home, Ask (raised gold), Readings, Me. It opens Ask the Oracle full screen.
+- **Talk to a master (coming soon).** Honest page with a "Let me know when it opens" switch kept on the phone; linked from the chat ("Unsure? Talk to a master") and Readings; the assistant may offer it. No fake profiles or bookings.
+- **Tarot in the chat.** Drawn cards shuffle and turn over one by one above the answer (instant with reduced motion).
+- **Photos.** Up to 3 per question (camera or gallery), sent to the user's AI provider with that question only (Claude image blocks; OpenAI-compatible data URLs). Not kept: no files or database rows; the chat says "[photo sent]". Non-vision models get a clear message.
+- **Today.** "Double hours" is now "Good hours today", with a one-line explanation, Now / Next good, and a tap sheet explaining why each hour is good or not.
+- **Natal chart.** Summary (big three in a sentence each, style, strongest links) and Full details (planets, elements, houses, aspects, glossary, positions).
+- **Build.** `file_picker` was replaced by Flutter's `file_selector` (open a backup) and the share sheet (save a backup), because file_picker 11 no longer compiles with the current Android Gradle Plugin.
