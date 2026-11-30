@@ -40,6 +40,12 @@ const paths = [
   '/map-bearing',
   '/listing-import',
   '/saved-homes',
+  '/home',
+  '/read-home',
+  '/home-reading',
+  '/family',
+  '/backup',
+  '/good-dates',
 ];
 
 void main() {

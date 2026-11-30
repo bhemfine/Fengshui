@@ -24,6 +24,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _minute = DailyNotifications.defaultMinute;
   bool _loaded = false;
   DateTime? _lastBackup;
+  bool _clashOn = false;
+  bool _termsOn = false;
+
+  Future<void> _setAlert({bool? clash, bool? terms}) async {
+    if (clash == true || terms == true) {
+      final ok = await DailyNotifications.requestPermission();
+      if (!ok) {
+        if (mounted) showInkSnack(context, 'Notifications are off in system settings.');
+        return;
+      }
+    }
+    setState(() {
+      if (clash != null) _clashOn = clash;
+      if (terms != null) _termsOn = terms;
+    });
+    await AlertNotifications.set(clash: clash, terms: terms);
+  }
 
   String get _lastBackupLabel {
     final d = _lastBackup!;
@@ -41,6 +58,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     household.addListener(_onHousehold);
     _load();
     _loadBackup();
+    AlertNotifications.loadPrefs().then((a) {
+      if (mounted) {
+        setState(() {
+          _clashOn = a.clash;
+          _termsOn = a.terms;
+        });
+      }
+    });
   }
 
   void _onHousehold() {
@@ -336,6 +361,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   false,
                 ),
               ),
+              MergeSemantics(child: row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Clash-day alerts', style: InkText.body()),
+                    Text('Days that clash with your sign', style: InkText.small),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Switch(
+                    key: const Key('me-clash-switch'),
+                    value: _clashOn,
+                    activeThumbColor: AppColors.ink,
+                    activeTrackColor: AppColors.gold2,
+                    inactiveThumbColor: AppColors.ivory2,
+                    inactiveTrackColor: AppColors.field,
+                    trackOutlineColor: const WidgetStatePropertyAll(AppColors.goldEdge),
+                    onChanged: _loaded ? (v) => _setAlert(clash: v) : null,
+                  ),
+                ),
+                false,
+              )),
+              MergeSemantics(child: row(
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Solar term alerts', style: InkText.body()),
+                    Text('The 24 turning points of the feng shui year', style: InkText.small),
+                  ],
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Switch(
+                    key: const Key('me-terms-switch'),
+                    value: _termsOn,
+                    activeThumbColor: AppColors.ink,
+                    activeTrackColor: AppColors.gold2,
+                    inactiveThumbColor: AppColors.ivory2,
+                    inactiveTrackColor: AppColors.field,
+                    trackOutlineColor: const WidgetStatePropertyAll(AppColors.goldEdge),
+                    onChanged: _loaded ? (v) => _setAlert(terms: v) : null,
+                  ),
+                ),
+                false,
+              )),
               row(
                 Text('Reminder time', style: InkText.body()),
                 LinkButton(
