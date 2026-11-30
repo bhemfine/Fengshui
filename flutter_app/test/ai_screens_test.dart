@@ -18,6 +18,7 @@ import 'package:inkstone/data/content_repo.dart';
 import 'package:inkstone/data/onboarding.dart';
 import 'package:inkstone/data/tarot_catalog.dart';
 import 'package:inkstone/router.dart';
+import 'package:inkstone/screens/assistant_screen.dart';
 import 'package:inkstone/widgets/tarot_reveal.dart';
 import 'dart:typed_data';
 import 'package:inkstone_engine/inkstone_engine.dart' show NatalTables;
@@ -473,6 +474,23 @@ void main() {
       expect(household.value.length, before + 1);
       expect(household.value.last.relation, 'parent');
       expect(find.text('Add Mei Ling to your family'), findsNothing);
+    });
+
+    testWidgets('add a photo: thumbnail, sent with the question, then gone', (tester) async {
+      // A real 1x1 PNG.
+      AssistantScreen.pickPhoto = (_) async => Uint8List.fromList(base64Decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='));
+      client.steps.add(const AiStep(text: 'I can see a bright bedroom.'));
+      await openChat(tester);
+      await _tap(tester, find.byKey(const Key('attach-photo')));
+      await _tap(tester, find.byKey(const Key('photo-gallery')));
+      expect(find.byKey(const Key('photo-thumb-0')), findsOneWidget);
+      await _type(tester, 'chat-input', 'How is this bedroom?');
+      await _tap(tester, find.byKey(const Key('send')));
+      await _pump(tester, 10);
+      expect(client.stepMessages.single.last.images, hasLength(1));
+      expect(find.byKey(const Key('photo-thumb-0')), findsNothing);
+      expect(find.text('How is this bedroom?\n[photo sent]'), findsWidgets);
+      expect(find.text('I can see a bright bedroom.'), findsOneWidget);
     });
 
     testWidgets('a tarot draw lands in Readings history', (tester) async {

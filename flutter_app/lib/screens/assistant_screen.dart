@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
 
 import 'package:flutter/material.dart';
 import 'package:inkstone/data/bazi_reading.dart';
@@ -38,8 +42,15 @@ const _suggestions = [
 ];
 
 class _Msg {
-  _Msg({required this.id, required this.role, required this.body, this.sources = const [], this.reported = false, List<AssistantAction> actions = const [], this.cards = const []})
-    : actions = List.of(actions);
+  _Msg({
+    required this.id,
+    required this.role,
+    required this.body,
+    this.sources = const [],
+    this.reported = false,
+    List<AssistantAction> actions = const [],
+    this.cards = const [],
+  }) : actions = List.of(actions);
   final int id;
   final String role;
   final String body;
@@ -62,14 +73,37 @@ class AssistantScreen extends StatefulWidget {
   final AssistantStore? store;
   final Future<AssistantInputs> Function()? inputs;
 
+  /// Takes or picks one photo and returns its bytes. Tests replace it.
+  static Future<Uint8List?> Function(ImageSource source) pickPhoto = _pickPhoto;
+
+  static Future<Uint8List?> _pickPhoto(ImageSource source) async {
+    final x = await ImagePicker().pickImage(
+      source: source,
+      maxWidth: 1568,
+      maxHeight: 1568,
+      imageQuality: 85,
+    );
+    if (x == null) return null;
+    final bytes = await x.readAsBytes();
+    // Photos are not kept: remove the picker's temporary copy straight away.
+    try {
+      await File(x.path).delete();
+    } catch (_) {}
+    return bytes;
+  }
+
+  static const maxPhotos = 3;
+
   @override
   State<AssistantScreen> createState() => _AssistantScreenState();
 }
 
-class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingObserver {
+class _AssistantScreenState extends State<AssistantScreen>
+    with WidgetsBindingObserver {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final List<_Msg> _msgs = [];
+
   /// What was written into the notebook after each answer, by message id.
   final Map<int, String> _noted = {};
   bool _dirty = false;
@@ -78,6 +112,9 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
   bool _sending = false;
   String _stream = '';
   String _status = '';
+
+  /// Photos for the next question, in memory only.
+  final List<Uint8List> _photos = [];
   String? _error;
   String? _failedQuestion;
   String? _dbError;
@@ -105,12 +142,17 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
 
   /// Folds a finished chat (and any earlier ones that were missed) into the
   /// notebook's summary. Never throws, never blocks chat.
-  static Future<void> _digest(AssistantStore store, {int? chatId, int? except}) async {
+  static Future<void> _digest(
+    AssistantStore store, {
+    int? chatId,
+    int? except,
+  }) async {
     try {
       if (!AutoRemember.enabled.value) return;
       // Nothing is sent for summarising until the user has accepted the notice
       // that explains it (an upgraded user sees the new wording first).
-      if (await LocalStore.instance.loadBool(assistantNoticeKey) != true) return;
+      if (await LocalStore.instance.loadBool(assistantNoticeKey) != true)
+        return;
       final cfg = await AiSettingsStore.instance.resolve();
       if (cfg == null) return;
       final keeper = NotebookKeeper(store: store, client: aiClientFactory(cfg));
@@ -120,17 +162,31 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
   }
 
   /// After an answer: note what the user said, in the background.
-  Future<void> _remember(int chatId, String question, AssistantReply reply, AiConfig cfg) async {
+  Future<void> _remember(
+    int chatId,
+    String question,
+    AssistantReply reply,
+    AiConfig cfg,
+  ) async {
     if (!AutoRemember.enabled.value) return;
     _dirty = true;
     try {
-      final keeper = NotebookKeeper(store: _store, client: aiClientFactory(cfg));
-      final change = await keeper.afterTurn(chatId, question, reply.text, readings: reply.readings);
+      final keeper = NotebookKeeper(
+        store: _store,
+        client: aiClientFactory(cfg),
+      );
+      final change = await keeper.afterTurn(
+        chatId,
+        question,
+        reply.text,
+        readings: reply.readings,
+      );
       if (!mounted || !change.changedAnything) return;
       final bits = <String>[
         ...change.added.take(2),
         if (change.added.length > 2) '+${change.added.length - 2} more',
-        if (change.added.isEmpty && change.updated > 0) 'updated ${change.updated} note${change.updated == 1 ? '' : 's'}',
+        if (change.added.isEmpty && change.updated > 0)
+          'updated ${change.updated} note${change.updated == 1 ? '' : 's'}',
       ];
       setState(() => _noted[reply.messageId] = bits.join('; '));
     } catch (_) {}
@@ -166,14 +222,24 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
         _chatId = id;
         _msgs
           ..clear()
-          ..addAll([for (final m in stored) _Msg(id: m.id, role: m.role, body: m.body, sources: m.sources, reported: m.reported)]);
+          ..addAll([
+            for (final m in stored)
+              _Msg(
+                id: m.id,
+                role: m.role,
+                body: m.body,
+                sources: m.sources,
+                reported: m.reported,
+              ),
+          ]);
         _ready = true;
       });
       _jump();
     } catch (_) {
       if (mounted) {
         setState(() {
-          _dbError = 'Chat history is not available on this phone, so the assistant cannot run.';
+          _dbError =
+              'Chat history is not available on this phone, so the assistant cannot run.';
           _ready = true;
         });
       }
@@ -192,14 +258,19 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
 
   Future<void> _showNotice() async {
     final s = AiSettingsStore.instance.current.value;
-    final where = s == null ? 'your AI provider' : '${s.provider.label} (${s.model})';
+    final where = s == null
+        ? 'your AI provider'
+        : '${s.provider.label} (${s.model})';
     final go = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       barrierColor: AppColors.scrim,
       builder: (ctx) => Dialog(
         backgroundColor: AppColors.panel,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.gold)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: const BorderSide(color: AppColors.gold),
+        ),
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(20),
           child: Column(
@@ -210,7 +281,8 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
               const SizedBox(height: 8),
               Text(
                 'Your messages, and the names and chart results the app works out for the question, are sent to $where, the AI you set up. '
-                'They are not sent to us or stored on any SG Oracle Fate server. The provider\'s own privacy terms apply.\n\n'
+                'They are not sent to us or stored on any SG Oracle Fate server. The provider\'s own privacy terms apply. '
+                'Photos you add go to $where with that question only and are not kept on this phone.\n\n'
                 'The assistant also keeps a notebook about you on this phone, like the notes a writer keeps about their characters: who lives with you, your home, dates, goals and past readings. '
                 'It writes the notebook by itself, using one extra request to $where after each answer and at the end of a chat. '
                 'The notebook stays on your phone; the parts that look relevant are sent to $where with each question. '
@@ -221,9 +293,17 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                 style: InkText.body(size: 15),
               ),
               const SizedBox(height: 12),
-              MidnightButton(key: const Key('notice-continue'), label: 'I understand', onPressed: () => Navigator.of(ctx).pop(true)),
+              MidnightButton(
+                key: const Key('notice-continue'),
+                label: 'I understand',
+                onPressed: () => Navigator.of(ctx).pop(true),
+              ),
               const SizedBox(height: 8),
-              GhostButton(key: const Key('notice-back'), label: 'Not now', onPressed: () => Navigator.of(ctx).pop(false)),
+              GhostButton(
+                key: const Key('notice-back'),
+                label: 'Not now',
+                onPressed: () => Navigator.of(ctx).pop(false),
+              ),
             ],
           ),
         ),
@@ -243,7 +323,10 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
   void _jump() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // The list may not be laid out yet (route still opening, dialog on top).
-      if (!mounted || !_scroll.hasClients || !_scroll.position.hasContentDimensions) return;
+      if (!mounted ||
+          !_scroll.hasClients ||
+          !_scroll.position.hasContentDimensions)
+        return;
       _scroll.jumpTo(_scroll.position.maxScrollExtent);
     });
   }
@@ -278,7 +361,12 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
   }
 
   Future<void> _send({String? retry}) async {
-    final text = (retry ?? _input.text).trim();
+    final photos = retry == null
+        ? List<Uint8List>.of(_photos)
+        : const <Uint8List>[];
+    var text = (retry ?? _input.text).trim();
+    if (text.isEmpty && photos.isNotEmpty)
+      text = 'What do you see in this photo?';
     final chatId = _chatId;
     if (text.isEmpty || _sending || chatId == null) return;
     final cfg = await AiSettingsStore.instance.resolve();
@@ -290,8 +378,18 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     final cancel = CancelToken();
     setState(() {
       if (retry == null) {
-        _msgs.add(_Msg(id: -DateTime.now().microsecondsSinceEpoch, role: 'user', body: text));
+        final note = photos.isEmpty
+            ? ''
+            : '\n[${photos.length == 1 ? 'photo' : '${photos.length} photos'} sent]';
+        _msgs.add(
+          _Msg(
+            id: -DateTime.now().microsecondsSinceEpoch,
+            role: 'user',
+            body: '$text$note',
+          ),
+        );
         _input.clear();
+        _photos.clear();
       }
       _sending = true;
       _stream = '';
@@ -313,6 +411,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
         text,
         addUser: retry == null,
         cancel: cancel,
+        images: [for (final b in photos) AiImage(b)],
         onPartial: (p) {
           if (!mounted) return;
           setState(() => _stream = p);
@@ -324,7 +423,16 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       );
       if (!mounted) return;
       setState(() {
-        _msgs.add(_Msg(id: reply.messageId, role: 'assistant', body: reply.text, sources: reply.sources, actions: reply.actions, cards: reply.cards));
+        _msgs.add(
+          _Msg(
+            id: reply.messageId,
+            role: 'assistant',
+            body: reply.text,
+            sources: reply.sources,
+            actions: reply.actions,
+            cards: reply.cards,
+          ),
+        );
       });
       unawaited(_remember(chatId, text, reply, cfg));
     } on AiException catch (e) {
@@ -387,7 +495,10 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => Dialog(
           backgroundColor: AppColors.panel,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: AppColors.gold)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: AppColors.gold),
+          ),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -396,7 +507,10 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
               children: [
                 Text('Report this answer', style: InkText.h2),
                 const SizedBox(height: 8),
-                Text('What was wrong with it? The report is saved on this phone. You can also share it with the developer, which sends only this answer.', style: InkText.body(size: 14)),
+                Text(
+                  'What was wrong with it? The report is saved on this phone. You can also share it with the developer, which sends only this answer.',
+                  style: InkText.body(size: 14),
+                ),
                 const SizedBox(height: 10),
                 ChoicePills<String>(
                   options: const [
@@ -418,11 +532,22 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                   decoration: const InputDecoration(hintText: 'Optional note'),
                 ),
                 const SizedBox(height: 12),
-                MidnightButton(key: const Key('report-save'), label: 'Save report', onPressed: () => Navigator.of(ctx).pop('save')),
+                MidnightButton(
+                  key: const Key('report-save'),
+                  label: 'Save report',
+                  onPressed: () => Navigator.of(ctx).pop('save'),
+                ),
                 const SizedBox(height: 8),
-                GhostButton(key: const Key('report-share'), label: 'Save and share with developer', onPressed: () => Navigator.of(ctx).pop('share')),
+                GhostButton(
+                  key: const Key('report-share'),
+                  label: 'Save and share with developer',
+                  onPressed: () => Navigator.of(ctx).pop('share'),
+                ),
                 const SizedBox(height: 8),
-                GhostButton(label: 'Cancel', onPressed: () => Navigator.of(ctx).pop()),
+                GhostButton(
+                  label: 'Cancel',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
               ],
             ),
           ),
@@ -434,7 +559,11 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     Future<void>.delayed(const Duration(milliseconds: 500), note.dispose);
     if (res == null || !mounted) return;
     try {
-      await _store.addReport(m.id, reason, note: noteText.isEmpty ? null : noteText);
+      await _store.addReport(
+        m.id,
+        reason,
+        note: noteText.isEmpty ? null : noteText,
+      );
     } catch (_) {
       if (mounted) showInkSnack(context, 'Could not save the report.');
       return;
@@ -469,22 +598,54 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                     InkIconButton(
                       icon: Icons.chevron_left,
                       semanticLabel: 'Back',
-                      onTap: () => context.canPop() ? context.pop() : context.go(Routes.today),
+                      onTap: () => context.canPop()
+                          ? context.pop()
+                          : context.go(Routes.today),
                     ),
                     const SizedBox(width: 8),
-                    Expanded(child: Text('Ask the Oracle', style: InkText.topBar, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                    Expanded(
+                      child: Text(
+                        'Ask the Oracle',
+                        style: InkText.topBar,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                     if (configured) ...[
-                      InkIconButton(key: const Key('open-memories'), icon: Icons.bookmark_border, semanticLabel: 'What I remember', onTap: () => context.push(Routes.memories)),
+                      InkIconButton(
+                        key: const Key('open-memories'),
+                        icon: Icons.bookmark_border,
+                        semanticLabel: 'What I remember',
+                        onTap: () => context.push(Routes.memories),
+                      ),
                       const SizedBox(width: 6),
-                      InkIconButton(key: const Key('new-chat'), icon: Icons.add_comment_outlined, semanticLabel: 'New chat', onTap: _sending ? null : _newChat),
+                      InkIconButton(
+                        key: const Key('new-chat'),
+                        icon: Icons.add_comment_outlined,
+                        semanticLabel: 'New chat',
+                        onTap: _sending ? null : _newChat,
+                      ),
                       const SizedBox(width: 6),
-                      InkIconButton(key: const Key('open-ai-settings'), icon: Icons.tune, semanticLabel: 'AI settings', onTap: () => context.push(Routes.aiSettings)),
+                      InkIconButton(
+                        key: const Key('open-ai-settings'),
+                        icon: Icons.tune,
+                        semanticLabel: 'AI settings',
+                        onTap: () => context.push(Routes.aiSettings),
+                      ),
                     ],
                   ],
                 ),
               ),
             ),
-            Expanded(child: !_ready ? const Center(child: CircularProgressIndicator()) : (!configured ? _setupPrompt() : (_noticePending ? _noticePrompt() : _chat(settings!)))),
+            Expanded(
+              child: !_ready
+                  ? const Center(child: CircularProgressIndicator())
+                  : (!configured
+                        ? _setupPrompt()
+                        : (_noticePending
+                              ? _noticePrompt()
+                              : _chat(settings!))),
+            ),
           ],
         ),
       ),
@@ -505,7 +666,11 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
               style: InkText.body(size: 15),
             ),
             const SizedBox(height: 12),
-            MidnightButton(key: const Key('assistant-setup'), label: 'Open AI assistant settings', onPressed: () => context.push(Routes.aiSettings)),
+            MidnightButton(
+              key: const Key('assistant-setup'),
+              label: 'Open AI assistant settings',
+              onPressed: () => context.push(Routes.aiSettings),
+            ),
           ],
         ),
       ),
@@ -520,9 +685,16 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Please read how your messages are handled before you chat.', style: InkText.body(size: 15)),
+            Text(
+              'Please read how your messages are handled before you chat.',
+              style: InkText.body(size: 15),
+            ),
             const SizedBox(height: 12),
-            MidnightButton(key: const Key('assistant-read-notice'), label: 'Read the notice', onPressed: _readNotice),
+            MidnightButton(
+              key: const Key('assistant-read-notice'),
+              label: 'Read the notice',
+              onPressed: _readNotice,
+            ),
           ],
         ),
       ),
@@ -531,7 +703,10 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
 
   Widget _chat(AiSettings s) {
     if (_dbError != null) {
-      return Padding(padding: const EdgeInsets.all(20), child: Text(_dbError!, style: InkText.body(color: AppColors.care)));
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(_dbError!, style: InkText.body(color: AppColors.care)),
+      );
     }
     final empty = _msgs.isEmpty && !_sending;
     return Column(
@@ -559,8 +734,18 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                   onTap: () => context.push(Routes.mastersWaitlist),
                   child: ExcludeSemantics(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-                      child: Text('Unsure? Talk to a master', style: InkText.caption.copyWith(color: AppColors.gold2, decoration: TextDecoration.underline, decorationColor: AppColors.gold2)),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 4,
+                        horizontal: 2,
+                      ),
+                      child: Text(
+                        'Unsure? Talk to a master',
+                        style: InkText.caption.copyWith(
+                          color: AppColors.gold2,
+                          decoration: TextDecoration.underline,
+                          decorationColor: AppColors.gold2,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -575,7 +760,10 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
             children: [
               if (empty) ...[
                 const SizedBox(height: 8),
-                Text('Ask about your year, your home, today, or draw a card. I work from the app\'s own calculations.', style: InkText.body(size: 15, color: AppColors.ivory2)),
+                Text(
+                  'Ask about your year, your home, today, or draw a card. I work from the app\'s own calculations.',
+                  style: InkText.body(size: 15, color: AppColors.ivory2),
+                ),
                 const SizedBox(height: 12),
                 Wrap(
                   spacing: 8,
@@ -612,7 +800,9 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       key: Key('msg-${m.id}'),
       padding: const EdgeInsets.only(top: 10),
       child: Column(
-        crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+        crossAxisAlignment: mine
+            ? CrossAxisAlignment.end
+            : CrossAxisAlignment.start,
         children: [
           if (!mine && m.cards.isNotEmpty)
             Padding(
@@ -621,15 +811,24 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
               child: TarotReveal(cards: m.cards),
             ),
           ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.86,
+            ),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: mine ? AppColors.primaryTop : AppColors.cardFill,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: mine ? AppColors.gold.withValues(alpha: 0.6) : AppColors.goldDim),
+                border: Border.all(
+                  color: mine
+                      ? AppColors.gold.withValues(alpha: 0.6)
+                      : AppColors.goldDim,
+                ),
               ),
-              child: SelectableText(m.body, style: InkText.body(size: 15.5, height: 1.45)),
+              child: SelectableText(
+                m.body,
+                style: InkText.body(size: 15.5, height: 1.45),
+              ),
             ),
           ),
           if (!mine) ...[
@@ -650,7 +849,10 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
               Padding(
                 key: Key('tarot-fade-${m.id}'),
                 padding: const EdgeInsets.only(top: 4, left: 4),
-                child: Text('Tarot draws are remembered for 3 days.', style: InkText.caption),
+                child: Text(
+                  'Tarot draws are remembered for 3 days.',
+                  style: InkText.caption,
+                ),
               ),
             Row(
               mainAxisSize: MainAxisSize.min,
@@ -659,7 +861,11 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                   key: Key('copy-${m.id}'),
                   tooltip: 'Copy',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.copy, size: 18, color: AppColors.ivory2),
+                  icon: const Icon(
+                    Icons.copy,
+                    size: 18,
+                    color: AppColors.ivory2,
+                  ),
                   onPressed: () async {
                     await Clipboard.setData(ClipboardData(text: m.body));
                     if (mounted) showInkSnack(context, 'Copied.');
@@ -669,7 +875,11 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                   key: Key('report-${m.id}'),
                   tooltip: m.reported ? 'Reported' : 'Report this answer',
                   visualDensity: VisualDensity.compact,
-                  icon: Icon(m.reported ? Icons.flag : Icons.flag_outlined, size: 18, color: m.reported ? AppColors.care : AppColors.ivory2),
+                  icon: Icon(
+                    m.reported ? Icons.flag : Icons.flag_outlined,
+                    size: 18,
+                    color: m.reported ? AppColors.care : AppColors.ivory2,
+                  ),
                   onPressed: m.reported ? null : () => _report(m),
                 ),
               ],
@@ -680,8 +890,13 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                 key: Key('noted-${m.id}'),
                 padding: const EdgeInsets.only(top: 2, left: 4),
                 child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
-                  child: Text('Added to your notebook: $noted', style: InkText.caption),
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width * 0.86,
+                  ),
+                  child: Text(
+                    'Added to your notebook: $noted',
+                    style: InkText.caption,
+                  ),
                 ),
               ),
           ],
@@ -694,7 +909,9 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     key: Key('action-${m.id}-${a.kind}'),
     padding: const EdgeInsets.only(top: 6),
     child: ConstrainedBox(
-      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.of(context).size.width * 0.86,
+      ),
       child: InkstoneCard(
         margin: EdgeInsets.zero,
         borderColor: AppColors.gold2,
@@ -705,8 +922,15 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
             if (a.detail.isNotEmpty) Text(a.detail, style: InkText.small),
             const SizedBox(height: 8),
             ButtonRow(
-              first: MidnightButton(key: Key('action-do-${m.id}-${a.kind}'), label: a.kind == 'open_screen' ? 'Open' : 'Do it', onPressed: () => _doAction(m, a)),
-              second: GhostButton(label: 'No thanks', onPressed: () => setState(() => m.actions.remove(a))),
+              first: MidnightButton(
+                key: Key('action-do-${m.id}-${a.kind}'),
+                label: a.kind == 'open_screen' ? 'Open' : 'Do it',
+                onPressed: () => _doAction(m, a),
+              ),
+              second: GhostButton(
+                label: 'No thanks',
+                onPressed: () => setState(() => m.actions.remove(a)),
+              ),
             ),
           ],
         ),
@@ -720,15 +944,28 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       switch (a.kind) {
         case 'add_family_member':
           final d = DateTime.parse('${a.args['birth_date']}');
-          final t = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch('${a.args['birth_time'] ?? ''}');
-          await addFamilyMember(KuaPerson(
-            name: '${a.args['name']}'.trim(),
-            birth: DateTime(d.year, d.month, d.day, t == null ? 12 : int.parse(t.group(1)!), t == null ? 0 : int.parse(t.group(2)!)),
-            gender: '${a.args['gender']}' == 'male' ? Gender.male : Gender.female,
-            timeKnown: t != null,
-            relation: '${a.args['relation']}',
-          ));
-          if (mounted) showInkSnack(context, 'Added ${a.args['name']} to your family.');
+          final t = RegExp(
+            r'^(\d{1,2}):(\d{2})$',
+          ).firstMatch('${a.args['birth_time'] ?? ''}');
+          await addFamilyMember(
+            KuaPerson(
+              name: '${a.args['name']}'.trim(),
+              birth: DateTime(
+                d.year,
+                d.month,
+                d.day,
+                t == null ? 12 : int.parse(t.group(1)!),
+                t == null ? 0 : int.parse(t.group(2)!),
+              ),
+              gender: '${a.args['gender']}' == 'male'
+                  ? Gender.male
+                  : Gender.female,
+              timeKnown: t != null,
+              relation: '${a.args['relation']}',
+            ),
+          );
+          if (mounted)
+            showInkSnack(context, 'Added ${a.args['name']} to your family.');
         case 'daily_reminder':
           final time = '${a.args['time']}';
           if (time == 'off') {
@@ -736,12 +973,20 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
             if (mounted) showInkSnack(context, 'Daily reminder turned off.');
           } else {
             if (!await DailyNotifications.requestPermission()) {
-              if (mounted) showInkSnack(context, 'Notifications are off in system settings.');
+              if (mounted)
+                showInkSnack(
+                  context,
+                  'Notifications are off in system settings.',
+                );
               return;
             }
             final p = time.split(':');
-            await DailyNotifications.enable(hour: int.parse(p[0]), minute: int.parse(p[1]));
-            if (mounted) showInkSnack(context, 'Daily card reminder set for $time.');
+            await DailyNotifications.enable(
+              hour: int.parse(p[0]),
+              minute: int.parse(p[1]),
+            );
+            if (mounted)
+              showInkSnack(context, 'Daily card reminder set for $time.');
           }
         case 'open_screen':
           final route = switch ('${a.args['screen']}') {
@@ -761,7 +1006,11 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       }
       if (mounted) setState(() => m.actions.remove(a));
     } catch (_) {
-      if (mounted) showInkSnack(context, 'That did not work. You can do it from the app\'s screens instead.');
+      if (mounted)
+        showInkSnack(
+          context,
+          'That did not work. You can do it from the app\'s screens instead.',
+        );
     }
   }
 
@@ -771,7 +1020,9 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     child: Align(
       alignment: Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.86,
+        ),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
@@ -782,8 +1033,13 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
           child: Semantics(
             liveRegion: true,
             child: Text(
-              _stream.isNotEmpty ? _stream : (_status.isEmpty ? 'Working it out…' : '$_status…'),
-              style: InkText.body(size: 15.5, color: _stream.isEmpty ? AppColors.ivory2 : AppColors.ivory),
+              _stream.isNotEmpty
+                  ? _stream
+                  : (_status.isEmpty ? 'Working it out…' : '$_status…'),
+              style: InkText.body(
+                size: 15.5,
+                color: _stream.isEmpty ? AppColors.ivory2 : AppColors.ivory,
+              ),
             ),
           ),
         ),
@@ -805,9 +1061,21 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
           Row(
             children: [
               if (_failedQuestion != null)
-                Expanded(child: GhostButton(key: const Key('assistant-retry'), label: 'Try again', onPressed: () => _send(retry: _failedQuestion))),
+                Expanded(
+                  child: GhostButton(
+                    key: const Key('assistant-retry'),
+                    label: 'Try again',
+                    onPressed: () => _send(retry: _failedQuestion),
+                  ),
+                ),
               if (_failedQuestion != null) const SizedBox(width: 10),
-              Expanded(child: GhostButton(key: const Key('assistant-to-settings'), label: 'AI settings', onPressed: () => context.push(Routes.aiSettings))),
+              Expanded(
+                child: GhostButton(
+                  key: const Key('assistant-to-settings'),
+                  label: 'AI settings',
+                  onPressed: () => context.push(Routes.aiSettings),
+                ),
+              ),
             ],
           ),
         ],
@@ -815,29 +1083,157 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     ),
   );
 
+  Future<void> _addPhoto() async {
+    if (_photos.length >= AssistantScreen.maxPhotos) {
+      showInkSnack(
+        context,
+        'Up to ${AssistantScreen.maxPhotos} photos per question.',
+      );
+      return;
+    }
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: AppColors.ink2,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              key: const Key('photo-camera'),
+              leading: const Icon(
+                Icons.photo_camera_outlined,
+                color: AppColors.gold2,
+              ),
+              title: Text('Take a photo', style: InkText.body()),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+            ),
+            ListTile(
+              key: const Key('photo-gallery'),
+              leading: const Icon(
+                Icons.photo_library_outlined,
+                color: AppColors.gold2,
+              ),
+              title: Text('Choose from gallery', style: InkText.body()),
+              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Text(
+                'The photo goes to your AI provider with this question and is not kept on the phone.',
+                style: InkText.caption,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+    try {
+      final b = await AssistantScreen.pickPhoto(source);
+      if (b != null && mounted) setState(() => _photos.add(b));
+    } catch (_) {
+      if (mounted)
+        showInkSnack(
+          context,
+          source == ImageSource.camera
+              ? 'Could not open the camera.'
+              : 'Could not open the photos.',
+        );
+    }
+  }
+
   Widget _inputBar() => Container(
     padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
-    decoration: const BoxDecoration(border: Border(top: BorderSide(color: AppColors.hairline))),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
+    decoration: const BoxDecoration(
+      border: Border(top: BorderSide(color: AppColors.hairline)),
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: TextField(
-            key: const Key('chat-input'),
-            controller: _input,
-            minLines: 1,
-            maxLines: 4,
-            maxLength: 1000,
-            textInputAction: TextInputAction.newline,
-            style: InkText.body(size: 15.5),
-            decoration: const InputDecoration(hintText: 'Ask a question', counterText: '', semanticCounterText: ''),
+        if (_photos.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final (i, b) in _photos.indexed)
+                  Stack(
+                    key: Key('photo-thumb-$i'),
+                    clipBehavior: Clip.none,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.memory(
+                          b,
+                          width: 64,
+                          height: 64,
+                          fit: BoxFit.cover,
+                          semanticLabel: 'Photo ${i + 1} to send',
+                          errorBuilder: (_, __, ___) => const SizedBox(width: 64, height: 64, child: ColoredBox(color: AppColors.field, child: Icon(Icons.image_outlined, color: AppColors.ivory2))),
+                        ),
+                      ),
+                      Positioned(
+                        right: -10,
+                        top: -10,
+                        child: IconButton(
+                          tooltip: 'Remove photo ${i + 1}',
+                          icon: const Icon(
+                            Icons.cancel,
+                            color: AppColors.goldHi,
+                            size: 22,
+                          ),
+                          onPressed: () => setState(() => _photos.removeAt(i)),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
           ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            InkIconButton(
+              key: const Key('attach-photo'),
+              icon: Icons.add_photo_alternate_outlined,
+              semanticLabel: 'Add a photo',
+              onTap: _sending ? null : _addPhoto,
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: TextField(
+                key: const Key('chat-input'),
+                controller: _input,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 1000,
+                textInputAction: TextInputAction.newline,
+                style: InkText.body(size: 15.5),
+                decoration: const InputDecoration(
+                  hintText: 'Ask a question',
+                  counterText: '',
+                  semanticCounterText: '',
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (_sending)
+              InkIconButton(
+                key: const Key('stop'),
+                icon: Icons.stop,
+                semanticLabel: 'Stop',
+                onTap: () => _cancel?.cancel(),
+              )
+            else
+              InkIconButton(
+                key: const Key('send'),
+                icon: Icons.send,
+                semanticLabel: 'Send',
+                onTap: _send,
+              ),
+          ],
         ),
-        const SizedBox(width: 8),
-        if (_sending)
-          InkIconButton(key: const Key('stop'), icon: Icons.stop, semanticLabel: 'Stop', onTap: () => _cancel?.cancel())
-        else
-          InkIconButton(key: const Key('send'), icon: Icons.send, semanticLabel: 'Send', onTap: _send),
       ],
     ),
   );
