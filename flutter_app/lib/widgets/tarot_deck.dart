@@ -457,8 +457,8 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
       face = AnimatedSwitcher(
         duration: const Duration(milliseconds: 300),
         child: showFront
-            ? _Front(key: ValueKey('f$i'), draw: drawn)
-            : const _Back(key: ValueKey('b')),
+            ? TarotCardFront(key: ValueKey('f$i'), draw: drawn)
+            : const TarotCardBack(key: ValueKey('b')),
       );
     } else {
       final m = Matrix4.identity()
@@ -467,7 +467,7 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
       face = Transform(
         alignment: Alignment.center,
         transform: m,
-        child: showFront ? _Front(draw: drawn) : const _Back(),
+        child: showFront ? TarotCardFront(draw: drawn) : const TarotCardBack(),
       );
     }
 
@@ -497,8 +497,9 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
   }
 }
 
-class _Back extends StatelessWidget {
-  const _Back({super.key});
+/// The back of a tarot card (shared art).
+class TarotCardBack extends StatelessWidget {
+  const TarotCardBack({super.key});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -522,8 +523,9 @@ class _Back extends StatelessWidget {
   );
 }
 
-class _Front extends StatelessWidget {
-  const _Front({super.key, required this.draw});
+/// The face of a drawn card, upright or reversed, with its name.
+class TarotCardFront extends StatelessWidget {
+  const TarotCardFront({super.key, required this.draw});
   final TarotDrawn draw;
 
   @override

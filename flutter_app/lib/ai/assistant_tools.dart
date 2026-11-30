@@ -3,6 +3,7 @@ import 'package:inkstone_engine/inkstone_engine.dart' as eng;
 import '../data/current_home.dart';
 import '../data/household.dart';
 import '../data/natal_data.dart';
+import '../data/tarot_reading.dart';
 import '../data/your_year.dart';
 import 'ai_client.dart';
 import 'assistant_engine.dart';
@@ -25,6 +26,7 @@ class ToolRun {
   final List<String> readings = [];
   final List<AssistantAction> actions = [];
   final List<String> steps = [];
+  final List<(TarotDrawn, String)> cards = [];
 
   void source(String s) {
     if (!sources.contains(s)) sources.add(s);
@@ -333,11 +335,12 @@ String runAssistantTool(AiToolCall call, AssistantInputs i, ToolRun run) {
       case 'draw_tarot':
         final t = i.tarot;
         if (t == null) return 'The tarot deck is not loaded on this phone right now.';
-        final (text, record) = tarotDraw(t, '${a['question'] ?? ''}', three: (a['cards'] as num?)?.toInt() == 3, rng: i.rng, now: i.now);
+        final d = tarotDraw(t, '${a['question'] ?? ''}', three: (a['cards'] as num?)?.toInt() == 3, rng: i.rng, now: i.now);
         run.source('Tarot draw');
-        run.readings.add(record);
+        run.readings.add(d.record);
+        run.cards.addAll(d.cards);
         run.steps.add('Drew tarot cards');
-        return text;
+        return d.text;
 
       case 'propose_add_family_member':
         final birth = _parseDate(a['birth_date']);
