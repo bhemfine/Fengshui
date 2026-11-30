@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:file_picker/file_picker.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -21,25 +21,19 @@ class BackupScreen extends StatefulWidget {
   static SaveBackupFile saveFile = _saveWithSystem;
   static PickBackupFile pickFile = _pickWithSystem;
 
+  /// Saving goes through the share sheet: Save to Drive, Files, email to
+  /// yourself, or any app the user trusts.
   static Future<bool> _saveWithSystem(Uint8List bytes, String fileName) async {
-    try {
-      final path = await FilePicker.saveFile(
-        dialogTitle: 'Save the backup',
-        fileName: fileName,
-        bytes: bytes,
-      );
-      if (path != null) return true;
-      return false;
-    } catch (_) {
-      // No document picker: offer the share sheet (Drive, email to yourself...).
-      await Share.shareXFiles([XFile.fromData(bytes, name: fileName, mimeType: 'application/octet-stream')]);
-      return true;
-    }
+    final r = await Share.shareXFiles(
+      [XFile.fromData(bytes, name: fileName, mimeType: 'application/octet-stream')],
+      subject: 'SG Oracle Fate backup',
+    );
+    return r.status != ShareResultStatus.dismissed;
   }
 
   static Future<Uint8List?> _pickWithSystem() async {
-    final r = await FilePicker.pickFiles(withData: true);
-    return r?.files.single.bytes;
+    final f = await openFile();
+    return f?.readAsBytes();
   }
 
   @override
