@@ -87,4 +87,53 @@ void main() {
     expect(find.textContaining('Sun in Cancer'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  test('summary: the big three in a sentence each, style, and the strongest links', () {
+    final boon = defaultMainUser.copyWith(timeKnown: true, birth: DateTime(1990, 1, 1, 9, 30), birthPlace: singaporePlace);
+    final n = natalFor(boon, d);
+    final s = composeNatalSummary(n, d.texts);
+    expect(s.bigThree.map((p) => p.title), [startsWith('Sun in Cancer'), startsWith('Moon in'), startsWith('Rising sign')]);
+    for (final p in s.bigThree) {
+      expect('.'.allMatches(p.text).length, lessThanOrEqualTo(1), reason: 'one sentence');
+    }
+    expect(s.balance, startsWith('Lots of'));
+    expect(s.mode, startsWith('Mostly'));
+    expect(s.aspects.length, lessThanOrEqualTo(3));
+    final b = natalBalance(n.chart);
+    expect(b.elements.values.reduce((a, x) => a + x), 10);
+    expect(b.modes.values.reduce((a, x) => a + x), 10);
+  });
+
+  test('full details: sections for planets, elements, houses, aspects and the glossary', () {
+    final boon = defaultMainUser.copyWith(timeKnown: true, birth: DateTime(1990, 1, 1, 9, 30), birthPlace: singaporePlace);
+    final full = composeNatalFull(natalFor(boon, d), d.texts);
+    expect(full.map((s) => s.heading), ['Your big three', 'Planets', 'Element balance', 'Houses', 'Aspects', 'Words used here']);
+    expect(full[1].parts, hasLength(8));
+    expect(full[3].parts, hasLength(12));
+    expect(full.last.parts.map((p) => p.title), containsAll(['Rising sign', 'House', 'Aspect', 'Retrograde']));
+    // Without a birth time there is no houses section.
+    expect(composeNatalFull(natalFor(defaultMainUser, d), d.texts).map((s) => s.heading), isNot(contains('Houses')));
+  });
+
+  testWidgets('Summary first; Full details on request', (tester) async {
+    NatalData.setForTest(d);
+    household.value = [defaultMainUser.copyWith(timeKnown: true, birth: DateTime(1990, 1, 1, 9, 30), birthPlace: singaporePlace), defaultPartner];
+    tester.view.physicalSize = const Size(412, 915);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    appRouter.go(Routes.today);
+    await tester.pumpWidget(const InkstoneApp());
+    await _settle(tester);
+    appRouter.push(Routes.natal);
+    await _settle(tester);
+    final list = find.byType(Scrollable).first;
+    await tester.scrollUntilVisible(find.text('Your big three'), 300, scrollable: list);
+    expect(find.text('Your style'), findsNothing, reason: 'below');
+    await tester.scrollUntilVisible(find.byKey(const Key('natal-to-full')), 300, scrollable: list);
+    await tester.tap(find.byKey(const Key('natal-to-full')));
+    await _settle(tester);
+    await tester.scrollUntilVisible(find.text('Words used here'), 400, scrollable: list);
+    expect(find.text('Words used here'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

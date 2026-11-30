@@ -23,7 +23,7 @@ class NatalScreen extends StatefulWidget {
 
 class _NatalScreenState extends State<NatalScreen> {
   int _who = 0;
-  bool _all = false;
+  bool _full = false;
 
   Future<void> _pickPlace(int index, NatalData d) async {
     final place = await showModalBottomSheet<BirthPlace>(
@@ -68,7 +68,7 @@ class _NatalScreenState extends State<NatalScreen> {
                 selected: _who,
                 onSelected: (i) => setState(() {
                   _who = i;
-                  _all = false;
+                  _full = false;
                 }),
               ),
             if (snap.hasError)
@@ -92,9 +92,8 @@ class _NatalScreenState extends State<NatalScreen> {
     }
     final n = natalFor(person, d);
     final c = n.chart;
-    final parts = composeNatalReading(n, d.texts);
-    final shown = _all ? parts : parts.take(3).toList();
-    final aspects = (d.texts['aspects'] as Map?) ?? const {};
+    final summary = composeNatalSummary(n, d.texts);
+    final full = composeNatalFull(n, d.texts);
     return [
       InkstoneCard(
         child: Column(
@@ -131,67 +130,19 @@ class _NatalScreenState extends State<NatalScreen> {
             '${c.ascendant == null ? '' : '. Rising ${eng.zodiacSigns[eng.signOf(c.ascendant!)]}'}',
         child: AspectRatio(aspectRatio: 1, child: CustomPaint(painter: _WheelPainter(c))),
       ),
-      InkstoneCard(
-        key: const Key('natal-reading'),
-        title: 'In plain English',
-        source: SourceBadge.calculated,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (final p in shown)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(p.title, style: InkText.body(weight: FontWeight.w600, color: AppColors.gold2)),
-                    Text(p.text, style: InkText.body(height: 1.5)),
-                    Text('Based on: ${p.basis}', style: InkText.caption),
-                  ],
-                ),
-              ),
-            if (parts.length > 3)
-              LinkButton(
-                key: const Key('natal-more'),
-                label: _all ? 'Show less' : 'All planets',
-                center: false,
-                onPressed: () => setState(() => _all = !_all),
-              ),
-          ],
-        ),
-      ),
-      InkstoneCard(
-        title: 'Positions',
-        child: Column(
-          children: [
-            for (final p in c.placements)
-              _Row(
-                '${p.body.glyph}  ${p.body.label}',
-                '${eng.formatLongitude(p.longitude)}${p.retrograde ? ' R' : ''}${p.house == null ? '' : ' · house ${p.house}'}',
-              ),
-            if (c.ascendant != null) _Row('AC  Ascendant', eng.formatLongitude(c.ascendant!)),
-            if (c.midheaven != null) _Row('MC  Midheaven', eng.formatLongitude(c.midheaven!)),
-            _Row('☊  North Node (mean)', eng.formatLongitude(c.northNode)),
-          ],
-        ),
-      ),
-      if (c.aspects.isNotEmpty)
-        InkstoneCard(
-          title: 'Closest aspects',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final a in c.aspects.take(8))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 6),
-                  child: Text(
-                    '${a.a.label} ${a.kind.label.toLowerCase()} ${a.b.label} (orb ${a.orb.toStringAsFixed(1)}°): they ${aspects[a.kind.name] ?? ''}.',
-                    style: InkText.body(size: 15),
-                  ),
-                ),
-            ],
+      const SizedBox(height: 4),
+      Row(
+        children: [
+          Expanded(
+            child: ChoicePills<bool>(
+              options: const [(false, 'Summary'), (true, 'Full details')],
+              selected: _full,
+              onSelected: (v) => setState(() => _full = v),
+            ),
           ),
-        ),
+        ],
+      ),
+      if (!_full) ..._summary(summary) else ..._fullDetails(full, c),
       const SizedBox(height: 8),
       Text(
         'Tropical zodiac, Placidus houses. Positions from NASA/JPL DE421, worked out on this phone. '
@@ -200,6 +151,95 @@ class _NatalScreenState extends State<NatalScreen> {
       ),
     ];
   }
+
+  List<Widget> _summary(NatalSummary s) => [
+    InkstoneCard(
+      key: const Key('natal-reading'),
+      title: 'Your big three',
+      source: SourceBadge.calculated,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final p in s.bigThree)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(p.title, style: InkText.body(size: 18, weight: FontWeight.w600, color: AppColors.gold2)),
+                  Text(p.text, style: InkText.body(size: 17, height: 1.5)),
+                ],
+              ),
+            ),
+          if (s.bigThree.length < 3)
+            Text('Add a birth time and place to see your rising sign.', style: InkText.small),
+        ],
+      ),
+    ),
+    InkstoneCard(
+      key: const Key('natal-summary-balance'),
+      title: 'Your style',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (s.balance.isNotEmpty) Text(s.balance, style: InkText.body(size: 16, height: 1.5)),
+          if (s.mode.isNotEmpty) ...[const SizedBox(height: 6), Text(s.mode, style: InkText.body(size: 16, height: 1.5))],
+        ],
+      ),
+    ),
+    if (s.aspects.isNotEmpty)
+      InkstoneCard(
+        title: 'Strongest links',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [for (final a in s.aspects) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $a', style: InkText.body(size: 16)))],
+        ),
+      ),
+    LinkButton(key: const Key('natal-to-full'), label: 'See the full details', center: false, onPressed: () => setState(() => _full = true)),
+  ];
+
+  List<Widget> _fullDetails(List<NatalSection> sections, eng.NatalChart c) => [
+    for (final sec in sections)
+      InkstoneCard(
+        key: Key('natal-full-${sec.heading}'),
+        title: sec.heading,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (sec.intro != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(sec.intro!, style: InkText.small)),
+            for (final (i, p) in sec.parts.indexed)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(border: i == 0 ? null : const Border(top: BorderSide(color: AppColors.hairline))),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(p.title, style: InkText.body(weight: FontWeight.w600, color: AppColors.gold2)),
+                    Text(p.text, style: InkText.body(height: 1.5)),
+                    if (p.basis.isNotEmpty) Text(p.basis, style: InkText.caption),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    InkstoneCard(
+      title: 'Positions',
+      child: Column(
+        children: [
+          for (final p in c.placements)
+            _Row(
+              '${p.body.glyph}  ${p.body.label}',
+              '${eng.formatLongitude(p.longitude)}${p.retrograde ? ' R' : ''}${p.house == null ? '' : ' · house ${p.house}'}',
+            ),
+          if (c.ascendant != null) _Row('AC  Ascendant', eng.formatLongitude(c.ascendant!)),
+          if (c.midheaven != null) _Row('MC  Midheaven', eng.formatLongitude(c.midheaven!)),
+          _Row('☊  North Node (mean)', eng.formatLongitude(c.northNode)),
+        ],
+      ),
+    ),
+  ];
 }
 
 class _Row extends StatelessWidget {
