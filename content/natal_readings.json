@@ -106,5 +106,76 @@
     "square": "pull against each other, creating tension that drives growth",
     "trine": "flow together easily, a natural gift",
     "opposition": "pull in opposite directions, asking for balance"
-  }
+  },
+  "elements": {
+    "fire": {
+      "label": "Fire",
+      "signs": "Aries, Leo, Sagittarius",
+      "many": "Lots of Fire: energetic, warm and quick to act; can be impatient.",
+      "few": "Little Fire: you may need others to spark your enthusiasm."
+    },
+    "earth": {
+      "label": "Earth",
+      "signs": "Taurus, Virgo, Capricorn",
+      "many": "Lots of Earth: practical, steady and reliable; can resist change.",
+      "few": "Little Earth: routines and money matters may take extra effort."
+    },
+    "air": {
+      "label": "Air",
+      "signs": "Gemini, Libra, Aquarius",
+      "many": "Lots of Air: ideas, talk and people come easily; can live in your head.",
+      "few": "Little Air: you may prefer doing or feeling to talking things through."
+    },
+    "water": {
+      "label": "Water",
+      "signs": "Cancer, Scorpio, Pisces",
+      "many": "Lots of Water: feeling, intuition and empathy run deep; can be easily hurt.",
+      "few": "Little Water: you may keep feelings at a distance."
+    }
+  },
+  "modes": {
+    "cardinal": {
+      "label": "Cardinal",
+      "text": "Mostly cardinal signs: you like to start things and take the lead."
+    },
+    "fixed": {
+      "label": "Fixed",
+      "text": "Mostly fixed signs: you are steady and loyal, and finish what you start."
+    },
+    "mutable": {
+      "label": "Mutable",
+      "text": "Mostly mutable signs: you adapt easily and enjoy variety."
+    }
+  },
+  "retrograde": "Retrograde means the planet looked as if it were moving backwards from Earth when you were born. Its themes tend to turn inward: you think them over more before acting.",
+  "glossary": [
+    [
+      "Sign",
+      "One of the 12 parts of the zodiac. A planet's sign shows the style it works in."
+    ],
+    [
+      "Rising sign",
+      "The sign coming up on the eastern horizon at your birth time and place. It colours how others first see you. It needs an exact birth time."
+    ],
+    [
+      "House",
+      "One of 12 areas of life (money, home, work, partners...) worked out from your birth time and place. A planet's house shows where its theme shows up."
+    ],
+    [
+      "Aspect",
+      "An angle between two planets. Close angles link their themes: some flow easily, some create tension that pushes growth."
+    ],
+    [
+      "Orb",
+      "How close an aspect is to exact, in degrees. Smaller means stronger."
+    ],
+    [
+      "Retrograde",
+      "The planet looked as if it were moving backwards from Earth."
+    ],
+    [
+      "Midheaven (MC)",
+      "The top of the chart: career, reputation and public life."
+    ]
+  ]
 }

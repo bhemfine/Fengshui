@@ -151,3 +151,122 @@ List<NatalReadingPart> composeNatalReading(PersonNatal n, Map<String, Object?> t
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// Summary and full details
+
+const _elementOfSign = ['fire', 'earth', 'air', 'water'];
+const _modeOfSign = ['cardinal', 'fixed', 'mutable'];
+
+/// Counts of the four elements and three modes over the ten planets.
+({Map<String, int> elements, Map<String, int> modes}) natalBalance(eng.NatalChart c) {
+  final el = {for (final e in _elementOfSign) e: 0};
+  final mo = {for (final m in _modeOfSign) m: 0};
+  for (final p in c.placements) {
+    el[_elementOfSign[p.sign % 4]] = el[_elementOfSign[p.sign % 4]]! + 1;
+    mo[_modeOfSign[p.sign % 3]] = mo[_modeOfSign[p.sign % 3]]! + 1;
+  }
+  return (elements: el, modes: mo);
+}
+
+String _firstSentence(String s) {
+  final m = RegExp(r'^(.+?[.!?])(\s|$)').firstMatch(s.trim());
+  return m == null ? s.trim() : m.group(1)!;
+}
+
+class NatalSummary {
+  const NatalSummary({required this.bigThree, required this.balance, required this.mode, required this.aspects});
+
+  /// (title, one sentence, based on).
+  final List<NatalReadingPart> bigThree;
+  final String balance;
+  final String mode;
+  final List<String> aspects;
+}
+
+/// A short read: Sun, Moon and rising in a sentence each, the element and
+/// mode balance in a line each, and the three closest aspects in plain words.
+NatalSummary composeNatalSummary(PersonNatal n, Map<String, Object?> texts) {
+  final full = composeNatalReading(n, texts);
+  final big = full.where((p) => p.title.startsWith('Sun ') || p.title.startsWith('Moon ') || p.title.startsWith('Rising')).toList();
+  final b = natalBalance(n.chart);
+  final els = (texts['elements'] as Map?) ?? const {};
+  final modes = (texts['modes'] as Map?) ?? const {};
+  final sorted = b.elements.entries.toList()..sort((x, y) => y.value.compareTo(x.value));
+  final most = sorted.first, least = sorted.last;
+  final balance = [
+    '${(els[most.key] as Map?)?['many'] ?? ''}',
+    if (least.value <= 1) '${(els[least.key] as Map?)?['few'] ?? ''}',
+  ].where((s) => s.isNotEmpty).join(' ');
+  final topMode = (b.modes.entries.toList()..sort((x, y) => y.value.compareTo(x.value))).first.key;
+  final aspectTexts = (texts['aspects'] as Map?) ?? const {};
+  return NatalSummary(
+    bigThree: [for (final p in big) NatalReadingPart(p.title, _firstSentence(p.text), p.basis)],
+    balance: balance,
+    mode: '${(modes[topMode] as Map?)?['text'] ?? ''}',
+    aspects: [
+      for (final a in n.chart.aspects.take(3))
+        '${a.a.label} and ${a.b.label} ${aspectTexts[a.kind.name] ?? ''} (${a.kind.label.toLowerCase()}).',
+    ],
+  );
+}
+
+class NatalSection {
+  const NatalSection(this.heading, this.parts, {this.intro});
+  final String heading;
+  final String? intro;
+  final List<NatalReadingPart> parts;
+}
+
+/// Everything, in sections with headings: the big three, each planet, the
+/// houses, every aspect, and a short glossary.
+List<NatalSection> composeNatalFull(PersonNatal n, Map<String, Object?> texts) {
+  final c = n.chart;
+  final all = composeNatalReading(n, texts);
+  final big = all.where((p) => p.title.startsWith('Sun ') || p.title.startsWith('Moon ') || p.title.startsWith('Rising')).toList();
+  final planets = all.where((p) => !big.contains(p)).toList();
+  final retro = '${texts['retrograde'] ?? ''}';
+  final houses = (texts['houses'] as List?) ?? const [];
+  final aspectTexts = (texts['aspects'] as Map?) ?? const {};
+  final els = (texts['elements'] as Map?) ?? const {};
+  final b = natalBalance(c);
+  return [
+    NatalSection('Your big three', big, intro: 'The Sun, Moon and rising sign are the core of a chart.'),
+    NatalSection('Planets', [
+      for (final p in planets)
+        NatalReadingPart(p.title, p.title.contains('retrograde') && retro.isNotEmpty ? '${p.text} $retro' : p.text, p.basis),
+    ]),
+    NatalSection('Element balance', [
+      for (final e in b.elements.entries)
+        NatalReadingPart(
+          '${(els[e.key] as Map?)?['label'] ?? e.key}: ${e.value} of 10',
+          e.value >= 4 ? '${(els[e.key] as Map?)?['many'] ?? ''}' : (e.value <= 1 ? '${(els[e.key] as Map?)?['few'] ?? ''}' : 'A balanced amount.'),
+          'Planets in ${(els[e.key] as Map?)?['signs'] ?? ''}',
+        ),
+    ]),
+    if (c.cusps != null)
+      NatalSection('Houses', [
+        for (var h = 1; h <= 12 && h <= houses.length; h++)
+          NatalReadingPart(
+            'House $h: ${houses[h - 1]}',
+            () {
+              final inside = [for (final p in c.placements) if (p.house == h) p.body.label];
+              return inside.isEmpty ? 'No planets here; this area runs quietly in the background.' : 'Planets here: ${inside.join(', ')}.';
+            }(),
+            'Starts at ${eng.formatLongitude(c.cusps![h - 1])}',
+          ),
+      ], intro: 'Placidus houses, from your birth time and place.'),
+    NatalSection('Aspects', [
+      for (final a in c.aspects)
+        NatalReadingPart(
+          '${a.a.label} ${a.kind.label.toLowerCase()} ${a.b.label}',
+          '${a.a.label} and ${a.b.label} ${aspectTexts[a.kind.name] ?? ''}.',
+          'Orb ${a.orb.toStringAsFixed(1)}°',
+        ),
+    ], intro: c.aspects.isEmpty ? 'No close aspects.' : 'Closest first.'),
+    NatalSection('Words used here', [
+      for (final g in (texts['glossary'] as List? ?? const []))
+        if (g is List && g.length >= 2) NatalReadingPart('${g[0]}', '${g[1]}', ''),
+    ]),
+  ];
+}
