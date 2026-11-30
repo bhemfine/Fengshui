@@ -24,6 +24,7 @@ class DoubleHour {
     required this.meaning,
     required this.range,
     this.isGood = false,
+    this.why = '',
   });
   final String english;
   final String chinese;
@@ -32,6 +33,9 @@ class DoubleHour {
   final String meaning;
   final String range;
   final bool isGood;
+
+  /// Plain-English reason it is good, a clash, or neither (for the tap sheet).
+  final String why;
 }
 
 class Master {

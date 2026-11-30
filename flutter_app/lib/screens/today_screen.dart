@@ -53,8 +53,18 @@ class TodayScreen extends StatelessWidget {
               meaning: b.animal,
               range: _hourRanges[b.index],
               isGood: alm.luckyHourBranches.any((x) => x.index == b.index),
+              why: _hourWhy(b, alm.dayPillar.branch),
             ),
         ];
+        final nowIdx = eng.hourBranchFor(n.hour);
+        int? nextGood;
+        for (var k = 1; k <= 12; k++) {
+          final j = (nowIdx + k) % 12;
+          if (hours[j].isGood) {
+            nextGood = j;
+            break;
+          }
+        }
         final goodHour = hours.firstWhere((h) => h.isGood, orElse: () => hours.first);
         final (headline, body) = content?.daily(score, n.day, {
               'name': shortName(me),
@@ -149,16 +159,30 @@ class TodayScreen extends StatelessWidget {
             ),
             LinkButton(key: const Key('today-good-date'), label: 'Find a good date to move, marry or sign', onPressed: () => context.push(Routes.goodDates)),
             InkstoneCard(
-              title: 'Double hours',
+              key: const Key('today-hours'),
+              title: 'Good hours today',
               source: SourceBadge.calculated,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Container(width: 8, height: 8, decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.good)),
-                  const SizedBox(width: 6),
-                  Flexible(child: Text('Good hour for the day. Outlined: now.', style: InkText.small)),
-                ]),
+                Text(
+                  'The Chinese day has 12 two-hour periods (時辰), each named after a zodiac animal. '
+                  'Green ones suit today; use them for things that matter, like signing or a first meeting.',
+                  style: InkText.body(size: 15, height: 1.45),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Now: ${_hourRanges[nowIdx]} (${hours[nowIdx].meaning})${hours[nowIdx].isGood ? ', a good hour' : ''}'
+                  '${nextGood == null || nextGood == nowIdx ? '' : ' · Next good: ${_hourRanges[nextGood]} (${hours[nextGood].meaning})'}',
+                  key: const Key('today-hours-now'),
+                  style: InkText.body(size: 15, weight: FontWeight.w600, color: AppColors.gold2),
+                ),
                 const SizedBox(height: 8),
-                DoubleHourStrip(hours: hours, currentIndex: eng.hourBranchFor(n.hour)),
+                DoubleHourStrip(
+                  hours: hours,
+                  currentIndex: nowIdx,
+                  onTap: (i) => _showHour(context, hours[i], i == nowIdx),
+                ),
+                const SizedBox(height: 4),
+                Text('Tap an hour to see why. Outlined: now.', style: InkText.caption),
                 const SizedBox(height: 6),
                 if (!me.timeKnown)
                   Text('Your own birth hour is unknown, so personal hour readings are unavailable.', style: InkText.small),
@@ -169,6 +193,43 @@ class TodayScreen extends StatelessWidget {
       },
     );
   }
+}
+
+/// Why an hour is good, clashing, or neither, from the day's branch (Tong Shu rule).
+String _hourWhy(eng.Branch hour, eng.Branch day) {
+  final h = hour.index, d = day.index;
+  if (h == d) return 'It shares today\'s animal (${day.animal}), so its energy matches the day.';
+  if (eng.sixHarmonyPartner(d) == h) return 'The ${hour.animal} is the "six harmony" partner of today\'s ${day.animal}: a supportive pairing.';
+  if (eng.inThreeHarmony(h, d)) return 'The ${hour.animal} is in the same "three harmony" group as today\'s ${day.animal}: they work well together.';
+  if (eng.clashPartner(d) == h) return 'The ${hour.animal} clashes with today\'s ${day.animal}. Better for routine things than big starts.';
+  return 'Neither paired with nor clashing with today\'s ${day.animal}: an ordinary hour.';
+}
+
+void _showHour(BuildContext context, DoubleHour h, bool now) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: AppColors.ink2,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('${h.range} · ${h.chinese} ${h.english} (${h.meaning})', style: InkText.h2),
+            if (now) Text('This is the hour now.', style: InkText.small),
+            const SizedBox(height: 8),
+            Text(h.isGood ? 'A good hour today.' : 'Not one of today\'s good hours.',
+                style: InkText.body(weight: FontWeight.w600, color: h.isGood ? AppColors.good : AppColors.ivory2)),
+            const SizedBox(height: 4),
+            Text(h.why, key: const Key('hour-why'), style: InkText.body(height: 1.5)),
+            const SizedBox(height: 10),
+            Text('From the Tong Shu almanac, worked out on this phone. For guidance only.', style: InkText.caption),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _Wheel extends StatefulWidget {
