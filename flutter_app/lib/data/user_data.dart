@@ -27,6 +27,7 @@ Future<void> deleteAllUserData() async {
   } catch (_) {}
   await NotebookFiles.delete();
   await DailyNotifications.cancel();
+  await AlertNotifications.cancelAll();
   await HomePlanStore.remove();
   await _clearCaches();
   await CrashLogStore.clear();

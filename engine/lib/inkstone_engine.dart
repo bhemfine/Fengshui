@@ -17,3 +17,4 @@ export 'src/lucky.dart';
 export 'src/floor_element.dart';
 export 'src/plan_grid.dart';
 export 'src/sg_time.dart';
+export 'src/date_finder.dart';

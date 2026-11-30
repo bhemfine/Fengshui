@@ -12,6 +12,7 @@ import 'data/crash_log.dart';
 import 'data/current_home.dart';
 import 'data/house_records.dart';
 import 'data/household.dart';
+import 'data/notifications.dart';
 import 'data/onboarding.dart';
 
 Future<void> main() async {
@@ -42,5 +43,7 @@ Future<void> main() async {
   try {
     await AutoRemember.load();
   } catch (_) {}
+  // Clash-day and solar-term alerts cover the next 60 days; refresh them.
+  unawaited(AlertNotifications.reschedule());
   runApp(const InkstoneApp());
 }

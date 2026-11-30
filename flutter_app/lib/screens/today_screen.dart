@@ -159,6 +159,7 @@ class TodayScreen extends StatelessWidget {
               first: MidnightButton(label: 'See this month', onPressed: () => context.push(Routes.monthly)),
               second: GhostButton(label: 'See this year', onPressed: () => context.push(Routes.yearly)),
             ),
+            LinkButton(key: const Key('today-good-date'), label: 'Find a good date to move, marry or sign', onPressed: () => context.push(Routes.goodDates)),
             InkstoneCard(
               title: 'Double hours',
               source: SourceBadge.calculated,
