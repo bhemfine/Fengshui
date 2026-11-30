@@ -1,0 +1,110 @@
+{
+  "_note": "Plain-English natal texts. Drafted with Claude (claude-opus-5-5) at build time on 30 Nov 2026 from common Western astrology meanings; no user data was sent. Needs a practitioner review before launch. Entertainment and reflection only.",
+  "signs": {
+    "Aries": {
+      "keywords": "bold, direct, quick to start",
+      "sun": "You meet life head-on. Aries Suns tend to be energetic, honest and competitive, happiest when there is something to start or win. Patience and finishing are the lessons.",
+      "moon": "Feelings flare fast and pass fast. You need action and independence to feel safe, and you recover quickly from upsets.",
+      "rising": "You come across as direct, lively and ready to go. People notice your energy before anything else."
+    },
+    "Taurus": {
+      "keywords": "steady, sensual, patient",
+      "sun": "You build slowly and keep what you build. Taurus Suns tend to be loyal, practical and fond of comfort, good food and beautiful things. Change is easier when it is gradual.",
+      "moon": "You feel safe with routine, comfort and people you can rely on. Stress eases with good food, nature and touch.",
+      "rising": "You come across as calm, grounded and pleasant to be around, sometimes more relaxed than you feel."
+    },
+    "Gemini": {
+      "keywords": "curious, quick, sociable",
+      "sun": "You live through ideas and conversation. Gemini Suns tend to be witty, adaptable and interested in everything, with many projects at once. Focus is the lesson.",
+      "moon": "You process feelings by talking and thinking them through. Variety and someone to chat with keep you steady.",
+      "rising": "You come across as bright, chatty and youthful, quick to make a connection."
+    },
+    "Cancer": {
+      "keywords": "caring, protective, intuitive",
+      "sun": "Home and family are your centre. Cancer Suns tend to be loyal, nurturing and sensitive to atmosphere, with a long memory for kindness and hurt.",
+      "moon": "Your moods follow the people around you. You feel safe at home, with family, and when you can look after someone.",
+      "rising": "You come across as warm, gentle and a little reserved until you trust people."
+    },
+    "Leo": {
+      "keywords": "warm, proud, generous",
+      "sun": "You want to shine and to make others shine too. Leo Suns tend to be big-hearted, creative and loyal, with natural presence. Pride and needing applause are the lessons.",
+      "moon": "You need to feel appreciated and to express yourself. Affection and recognition steady you.",
+      "rising": "You come across as confident, warm and noticeable, with a style of your own."
+    },
+    "Virgo": {
+      "keywords": "precise, helpful, practical",
+      "sun": "You make things work better. Virgo Suns tend to be modest, analytical and hard-working, with an eye for detail and a wish to be useful. Self-criticism is the lesson.",
+      "moon": "You calm down by sorting, planning and helping. Worry eases when things are in order.",
+      "rising": "You come across as neat, sensible and thoughtful, often more capable than you let on."
+    },
+    "Libra": {
+      "keywords": "fair, charming, diplomatic",
+      "sun": "You look for balance and harmony. Libra Suns tend to be sociable, kind and good at seeing both sides, with a love of beauty. Making decisions is the lesson.",
+      "moon": "You feel best in peaceful relationships and pleasant surroundings. Conflict unsettles you more than most.",
+      "rising": "You come across as polite, agreeable and attractive in manner."
+    },
+    "Scorpio": {
+      "keywords": "intense, private, determined",
+      "sun": "You go deep. Scorpio Suns tend to be loyal, perceptive and strong-willed, with feelings that run far below the surface. Letting go is the lesson.",
+      "moon": "Your feelings are strong and private. Trust is everything; once given it is lasting.",
+      "rising": "You come across as composed, magnetic and hard to read."
+    },
+    "Sagittarius": {
+      "keywords": "adventurous, optimistic, frank",
+      "sun": "You need room to explore. Sagittarius Suns tend to be cheerful, honest and philosophical, drawn to travel, learning and big ideas. Follow-through is the lesson.",
+      "moon": "You stay well with freedom, humour and something to look forward to. Feeling trapped brings you down.",
+      "rising": "You come across as friendly, open and enthusiastic, often funny."
+    },
+    "Capricorn": {
+      "keywords": "ambitious, responsible, patient",
+      "sun": "You climb steadily. Capricorn Suns tend to be disciplined, reliable and practical, often taking responsibility early. Allowing rest and play is the lesson.",
+      "moon": "You feel safe when you are in control and things are on track. You may hide feelings behind duty.",
+      "rising": "You come across as serious, capable and mature, warming up over time."
+    },
+    "Aquarius": {
+      "keywords": "independent, inventive, humane",
+      "sun": "You think for yourself. Aquarius Suns tend to be original, friendly and interested in people and ideas, with a streak of rebellion. Closeness without losing freedom is the lesson.",
+      "moon": "You process feelings by stepping back and thinking. You need friends, causes and space.",
+      "rising": "You come across as friendly but a little different, cool and unconventional."
+    },
+    "Pisces": {
+      "keywords": "gentle, imaginative, compassionate",
+      "sun": "You feel your way through life. Pisces Suns tend to be kind, artistic and intuitive, sensitive to others' moods. Boundaries are the lesson.",
+      "moon": "You absorb the feelings around you. Quiet time, music and water restore you.",
+      "rising": "You come across as soft, dreamy and kind, easy to confide in."
+    }
+  },
+  "planets": {
+    "sun": "who you are at heart and what you want to shine at",
+    "moon": "what you need to feel safe, and how your moods move",
+    "mercury": "how you think, learn and talk",
+    "venus": "how you love, what you find beautiful, and how you handle money",
+    "mars": "how you act, compete and get angry",
+    "jupiter": "where you find luck, growth and generosity",
+    "saturn": "where you meet hard lessons, duty and lasting achievement",
+    "uranus": "where you want freedom and sudden change (a generation planet)",
+    "neptune": "where you dream, idealise or blur things (a generation planet)",
+    "pluto": "where you transform through deep change (a generation planet)"
+  },
+  "houses": [
+    "self and how you start things",
+    "money, possessions and self-worth",
+    "talk, learning, siblings and short trips",
+    "home, family and roots",
+    "creativity, romance, children and fun",
+    "daily work, health and routines",
+    "partners and close one-to-one relationships",
+    "shared resources, intimacy and big changes",
+    "travel, study, beliefs and the wider world",
+    "career, reputation and public life",
+    "friends, groups and hopes",
+    "rest, solitude and what is hidden"
+  ],
+  "aspects": {
+    "conjunction": "work as one, for better or worse",
+    "sextile": "help each other when you make the effort",
+    "square": "pull against each other, creating tension that drives growth",
+    "trine": "flow together easily, a natural gift",
+    "opposition": "pull in opposite directions, asking for balance"
+  }
+}

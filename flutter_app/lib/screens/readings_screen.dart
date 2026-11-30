@@ -19,7 +19,8 @@ class ReadingsScreen extends StatelessWidget {
   Widget _build(BuildContext context, bool ai) {
     final rows = [
       (Icons.style_outlined, 'Tarot', 'Ask a question, draw one or three cards', Routes.tarot),
-      (Icons.view_column_outlined, 'Your BaZi', 'Four pillars, calculated', Routes.bazi),
+      (Icons.view_column_outlined, 'Your BaZi', 'Four pillars, in plain English', Routes.bazi),
+      (Icons.brightness_7_outlined, 'Natal chart', 'Sun, Moon, rising sign and planets', Routes.natal),
       (Icons.calendar_month_outlined, 'Your year', 'Zodiac, Tai Sui and lucky lists', Routes.yearly),
       (Icons.event_available_outlined, 'Find a good date', 'Moving, wedding, signing, renovation', Routes.goodDates),
       (

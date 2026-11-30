@@ -2,6 +2,7 @@ import 'package:inkstone_engine/inkstone_engine.dart' as eng;
 
 import '../data/current_home.dart';
 import '../data/household.dart';
+import '../data/natal_data.dart';
 import '../data/your_year.dart';
 import 'ai_client.dart';
 import 'assistant_engine.dart';
@@ -85,6 +86,11 @@ const assistantTools = <AiTool>[
   AiTool(
     name: 'get_bazi',
     description: 'A person\'s Four Pillars: pillars, Day Master, strength, favourable elements, element count, and the app\'s plain-English reading including the current ten-year luck phase.',
+    parameters: {'type': 'object', 'properties': {'person': _person}},
+  ),
+  AiTool(
+    name: 'get_natal_chart',
+    description: 'A person\'s Western natal chart (tropical, Placidus): Sun, Moon, rising sign, planets by sign and house, closest aspects, with the app\'s plain-English texts. Says when the birth time or place is missing.',
     parameters: {'type': 'object', 'properties': {'person': _person}},
   ),
   AiTool(
@@ -267,6 +273,25 @@ String runAssistantTool(AiToolCall call, AssistantInputs i, ToolRun run) {
         run.source('BaZi · ${shortName(p)}');
         run.steps.add('Read ${shortName(p)}\'s BaZi');
         return baziText(p, texts: i.baziTexts, now: i.now);
+
+      case 'get_natal_chart':
+        final p = findPerson(a['person'] as String?, people);
+        if (p == null) return _unknown(a['person'] as String?, people);
+        final d = i.natal;
+        if (d == null) return 'The natal tables are not loaded on this phone right now.';
+        if (p.birth.year < 1900 || p.birth.year > 2050) return 'Natal charts cover births from 1900 to 2050.';
+        final n = natalFor(p, d);
+        run.source('Natal chart · ${shortName(p)}');
+        run.steps.add('Read ${shortName(p)}\'s natal chart');
+        final c = n.chart;
+        return [
+          'Natal chart for ${shortName(p)} (tropical zodiac, Placidus houses)'
+              '${n.usedDefaultPlace ? '. Birthplace not set (Singapore clock assumed)' : ', born in ${n.place.label}'}'
+              '${c.timeKnown ? '' : '. No birth time or place: no rising sign or houses; positions at noon'}'
+              '${n.moonUncertain ? '. The Moon changed sign that day, so its sign is uncertain' : ''}.',
+          for (final part in composeNatalReading(n, d.texts)) '- ${part.title}: ${part.text} [${part.basis}]',
+          if (c.aspects.isNotEmpty) 'Closest aspects: ${c.aspects.take(6).map((x) => '${x.a.label} ${x.kind.label.toLowerCase()} ${x.b.label} (${x.orb.toStringAsFixed(1)}°)').join('; ')}.',
+        ].join('\n');
 
       case 'get_your_year':
         final p = findPerson(a['person'] as String?, people);

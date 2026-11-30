@@ -12,6 +12,9 @@ import 'package:inkstone/ai/assistant_tools.dart';
 import 'package:inkstone/data/bazi_reading.dart';
 import 'package:inkstone/data/current_home.dart';
 import 'package:inkstone/data/household.dart';
+import 'package:inkstone/data/natal_data.dart';
+import 'package:inkstone_engine/inkstone_engine.dart' show NatalTables;
+import 'dart:typed_data';
 
 import 'helpers/ai_fakes.dart';
 
@@ -22,6 +25,11 @@ AssistantInputs _inputs() => AssistantInputs(
   now: DateTime(2026, 11, 30, 10),
   rng: Random(3),
   baziTexts: BaziTexts(jsonDecode(File('assets/content/bazi_readings.json').readAsStringSync()) as Map<String, Object?>),
+  natal: NatalData(
+    tables: NatalTables.parse(ByteData.sublistView(File('assets/natal/positions.bin').readAsBytesSync())),
+    cities: const [],
+    texts: jsonDecode(File('assets/content/natal_readings.json').readAsStringSync()) as Map<String, Object?>,
+  ),
 );
 
 AiToolCall _call(String name, Map<String, Object?> args, [String id = 'c1']) => AiToolCall(id: id, name: name, args: args);
@@ -50,6 +58,13 @@ void main() {
       final nobody = runAssistantTool(_call('get_bazi', {'person': 'Mei Ling'}), _inputs(), run);
       expect(nobody, contains('No one called "Mei Ling"'));
       expect(runAssistantTool(_call('get_almanac', {'date': 'next friday'}), _inputs(), run), contains('YYYY-MM-DD'));
+    });
+
+    test('the natal chart says what is missing', () {
+      final out = runAssistantTool(_call('get_natal_chart', {'person': 'Alex'}), _inputs(), ToolRun());
+      expect(out, contains('Sun in Cancer'));
+      expect(out, contains('Birthplace not set'));
+      expect(out, contains('no rising sign'));
     });
 
     test('any facing can be checked; the family is listed without birth dates', () {

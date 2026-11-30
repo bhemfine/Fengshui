@@ -5,6 +5,30 @@ import 'package:inkstone_engine/inkstone_engine.dart';
 
 import 'local_store.dart';
 
+/// A birthplace from the bundled city list (GeoNames, CC BY 4.0).
+class BirthPlace {
+  const BirthPlace({required this.name, required this.country, required this.lat, required this.lon, required this.tz});
+  final String name;
+  final String country;
+  final double lat;
+  final double lon;
+
+  /// IANA time zone, for the clock offset on the birth date.
+  final String tz;
+
+  String get label => name == country ? name : '$name, $country';
+
+  Map<String, Object?> toJson() => {'name': name, 'country': country, 'lat': lat, 'lon': lon, 'tz': tz};
+
+  factory BirthPlace.fromJson(Map<String, Object?> m) => BirthPlace(
+    name: '${m['name'] ?? ''}',
+    country: '${m['country'] ?? ''}',
+    lat: (m['lat'] as num?)?.toDouble() ?? 0,
+    lon: (m['lon'] as num?)?.toDouble() ?? 0,
+    tz: '${m['tz'] ?? 'Asia/Singapore'}',
+  );
+}
+
 /// A person for the quick check: a saved profile or a quick entry.
 /// Quick entries live only in memory for the current check.
 class KuaPerson {
@@ -16,6 +40,7 @@ class KuaPerson {
     this.example = false,
     this.timeKnown = true,
     this.relation,
+    this.birthPlace,
   });
 
   final String name;
@@ -28,6 +53,9 @@ class KuaPerson {
   /// How this person is related to the main user ("partner", "parent", ...).
   /// Null for the main user and for older saved data.
   final String? relation;
+
+  /// Where they were born (for the natal chart's houses and rising sign).
+  final BirthPlace? birthPlace;
 
   KuaResult get kua => computeKua(
     timeKnown ? birth : DateTime(birth.year, birth.month, birth.day, 12),
@@ -45,6 +73,7 @@ class KuaPerson {
     bool? example,
     bool? timeKnown,
     String? relation,
+    BirthPlace? birthPlace,
   }) => KuaPerson(
     name: name ?? this.name,
     birth: birth ?? this.birth,
@@ -53,6 +82,7 @@ class KuaPerson {
     example: example ?? this.example,
     timeKnown: timeKnown ?? this.timeKnown,
     relation: relation ?? this.relation,
+    birthPlace: birthPlace ?? this.birthPlace,
   );
 
   Map<String, Object?> toJson() => {
@@ -63,6 +93,7 @@ class KuaPerson {
     'example': example,
     'timeKnown': timeKnown,
     'relation': ?relation,
+    'birthPlace': ?birthPlace?.toJson(),
   };
 
   factory KuaPerson.fromJson(Map<String, Object?> m) {
@@ -79,6 +110,7 @@ class KuaPerson {
       example: m['example'] == true,
       timeKnown: m['timeKnown'] == true,
       relation: m['relation'] as String?,
+      birthPlace: m['birthPlace'] is Map ? BirthPlace.fromJson(Map<String, Object?>.from(m['birthPlace'] as Map)) : null,
     );
   }
 }
@@ -227,6 +259,14 @@ Future<KuaPerson?> removeFamilyMember(int index) async {
   household.value = list;
   await _persistHousehold();
   return gone;
+}
+
+/// Saves a change to anyone (main user, partner or family) by position.
+Future<void> replaceHouseholdMember(int index, KuaPerson person) async {
+  if (index < 0 || index >= household.value.length) return;
+  final list = List.of(household.value)..[index] = person;
+  household.value = list;
+  await _persistHousehold();
 }
 
 /// Put someone back where they were (Undo after a remove).

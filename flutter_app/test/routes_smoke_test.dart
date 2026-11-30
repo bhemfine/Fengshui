@@ -46,6 +46,7 @@ const paths = [
   '/family',
   '/backup',
   '/good-dates',
+  '/natal',
 ];
 
 void main() {
