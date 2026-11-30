@@ -209,7 +209,8 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                 'The assistant also keeps a notebook about you on this phone, like the notes a writer keeps about their characters: who lives with you, your home, dates, goals and past readings. '
                 'It writes the notebook by itself, using one extra request to $where after each answer and at the end of a chat. '
                 'The notebook stays on your phone; the parts that look relevant are sent to $where with each question. '
-                'You can read, edit or delete it in What I remember, and turn "Remember automatically" off in the AI settings.\n\n'
+                'It keeps what matters (people, homes, dates) and lets the rest fade: tarot draws after 3 days, old goals after 6 months. Only the parts that fit the question are sent. '
+                'You can read, edit, pin or delete it in What I remember, and turn "Remember automatically" off in the AI settings.\n\n'
                 'Answers are written by an AI. They are for guidance and entertainment, can be wrong, and are not medical, legal or financial advice. '
                 'Use the flag under any answer to report it.',
                 style: InkText.body(size: 15),
@@ -609,6 +610,12 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
                     for (final s in m.sources) InkTag(label: s),
                   ],
                 ),
+              ),
+            if (m.sources.contains('Tarot draw'))
+              Padding(
+                key: Key('tarot-fade-${m.id}'),
+                padding: const EdgeInsets.only(top: 4, left: 4),
+                child: Text('Tarot draws are remembered for 3 days.', style: InkText.caption),
               ),
             Row(
               mainAxisSize: MainAxisSize.min,

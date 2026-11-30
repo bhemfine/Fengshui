@@ -36,7 +36,7 @@ String extractionSystemPrompt({required bool endOfChat}) {
 Reply with ONE JSON object and nothing else:
 {"notes":[{"section":"people|homes|events|goals|preferences|readings","subject":"who or what it is about","fact":"one short plain sentence","replaces":null}],"forget":[],"summary":null}
 
-Sections: people (household, relatives, friends, and facts about each), homes (addresses, which way a home faces, rooms, decisions about a place), events (moves, weddings, new jobs, dates that matter), goals (what the user wants, and what they asked about), preferences (likes, dislikes, how they like answers), readings (tarot draws and what came of them).
+Sections: people (household, relatives, friends, and facts about each), homes (addresses, which way a home faces, rooms, decisions about a place), events (moves, weddings, new jobs, dates that matter), goals (what the user wants, and what they asked about), preferences (likes, dislikes, how they like answers), readings (tarot draws: only the cards and the topic in one short line; these fade after 3 days).
 
 Rules:
 - Only write down what the USER said or clearly asked. Never record what the assistant said as if it were fact about the user. Never invent anything.
