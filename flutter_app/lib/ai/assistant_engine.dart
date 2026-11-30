@@ -44,7 +44,7 @@ class AssistantInputs {
 
 /// What the app worked out before the model was asked, and where it came from.
 class FactPack {
-  const FactPack(this.text, this.sources, [this.readings = const []]);
+  const FactPack(this.text, this.sources, [this.readings = const [], this.cards = const []]);
   final String text;
 
   /// Short labels for the "Based on" chips.
@@ -52,6 +52,9 @@ class FactPack {
 
   /// One-line records of tarot draws made for this question, for the notebook's Readings history.
   final List<String> readings;
+
+  /// Cards drawn for this question, with their positions, for the animation.
+  final List<(TarotDrawn, String)> cards;
 }
 
 const _monthNames = [
@@ -242,8 +245,16 @@ String coupleText(KuaPerson a, KuaPerson b) {
       'Signs: ${eng.clashPartner(za.pillar.branch.index) == zb.pillar.branch.index ? 'the two signs clash (六冲)' : eng.sixHarmonyPartner(za.pillar.branch.index) == zb.pillar.branch.index ? 'a six-harmony pair (六合)' : eng.inThreeHarmony(za.pillar.branch.index, zb.pillar.branch.index) ? 'in the same three-harmony group (三合)' : 'neither clashing nor specially paired'}.';
 }
 
-/// A tarot draw by the app's own shuffle. Returns the text and a one-line record.
-(String, String) tarotDraw(TarotCatalog tarot, String question, {required bool three, Random? rng, required DateTime now}) {
+/// A tarot draw by the app's own shuffle, for the model (text), the notebook
+/// (record) and the chat's card animation (cards with their positions).
+class TarotDrawResult {
+  const TarotDrawResult(this.text, this.record, this.cards);
+  final String text;
+  final String record;
+  final List<(TarotDrawn, String)> cards;
+}
+
+TarotDrawResult tarotDraw(TarotCatalog tarot, String question, {required bool three, Random? rng, required DateTime now}) {
   final parsed = TarotClassifier(tarot.classifier).classify(question);
   final spreads = tarot.spreads.spreads;
   final spread = spreads.firstWhere((s) => s.size == (three ? 3 : 1), orElse: () => spreads.first);
@@ -263,7 +274,7 @@ String coupleText(KuaPerson a, KuaPerson b) {
   if (reading.timing != null) buf.writeln('Timing: ${reading.timing}');
   final record = 'Tarot ${spread.name} on ${now.day} ${_monthNames[now.month - 1]} ${now.year}, about ${parsed.topic.name}: '
       '${reading.passages.map((ps) => '${ps.position.label}: ${ps.drawn.card.name}${ps.drawn.reversed ? ' (reversed)' : ''}').join('; ')}';
-  return (buf.toString().trimRight(), record);
+  return TarotDrawResult(buf.toString().trimRight(), record, [for (final ps in reading.passages) (ps.drawn, ps.position.label)]);
 }
 
 FactPack buildFactPack(String question, AssistantInputs i) {
@@ -271,6 +282,7 @@ FactPack buildFactPack(String question, AssistantInputs i) {
   final buf = StringBuffer();
   final sources = <String>[];
   final readings = <String>[];
+  final cards = <(TarotDrawn, String)>[];
   void add(String source) {
     if (!sources.contains(source)) sources.add(source);
   }
@@ -319,13 +331,14 @@ FactPack buildFactPack(String question, AssistantInputs i) {
 
   final tarot = i.tarot;
   if (tarot != null && _has(q, r'\b(tarot|draw (me )?a card|pull a card|card reading|read my cards)\b')) {
-    final (text, record) = tarotDraw(tarot, q, three: _has(q, r'\b(three|3|past|future|spread)\b'), rng: i.rng, now: now);
-    buf.writeln('\n## $text');
+    final d = tarotDraw(tarot, q, three: _has(q, r'\b(three|3|past|future|spread)\b'), rng: i.rng, now: now);
+    buf.writeln('\n## ${d.text}');
     add('Tarot draw');
-    readings.add(record);
+    readings.add(d.record);
+    cards.addAll(d.cards);
   }
 
-  return FactPack(buf.toString().trimRight(), sources, readings);
+  return FactPack(buf.toString().trimRight(), sources, readings, cards);
 }
 
 /// The instructions that keep answers grounded. [notebook] is the assistant's
@@ -395,6 +408,7 @@ class AssistantReply {
     this.stopped = false,
     this.actions = const [],
     this.usedTools = false,
+    this.cards = const [],
   });
   final int messageId;
   final String text;
@@ -405,6 +419,9 @@ class AssistantReply {
 
   /// True when the model looked things up with the app's tools.
   final bool usedTools;
+
+  /// Tarot cards drawn for this answer (shown with the card animation).
+  final List<(TarotDrawn, String)> cards;
 
   /// Tarot draws made for this question, as one-line notes.
   final List<String> readings;
@@ -514,7 +531,7 @@ class AssistantSession {
     var body = raw.toString().trim();
     if (stopped) body = '$body (stopped)';
     final id = await store.addMessage(chatId, 'assistant', body, sources: facts.sources);
-    return AssistantReply(messageId: id, text: body, sources: facts.sources, readings: facts.readings, stopped: stopped);
+    return AssistantReply(messageId: id, text: body, sources: facts.sources, readings: facts.readings, stopped: stopped, cards: facts.cards);
   }
 
   Future<AssistantReply> _sendWithTools(
@@ -572,6 +589,7 @@ class AssistantSession {
       readings: [...facts.readings, ...run.readings],
       actions: run.actions,
       usedTools: run.steps.isNotEmpty,
+      cards: [...facts.cards, ...run.cards],
     );
   }
 }

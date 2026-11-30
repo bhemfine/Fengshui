@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:inkstone/data/bazi_reading.dart';
 import 'package:inkstone/data/natal_data.dart';
+import 'package:inkstone/data/tarot_reading.dart';
+import 'package:inkstone/widgets/tarot_reveal.dart';
 import 'package:inkstone_engine/inkstone_engine.dart' show Gender;
 import 'package:inkstone/data/notifications.dart';
 import 'package:inkstone/ai/assistant_tools.dart';
@@ -36,7 +38,7 @@ const _suggestions = [
 ];
 
 class _Msg {
-  _Msg({required this.id, required this.role, required this.body, this.sources = const [], this.reported = false, List<AssistantAction> actions = const []})
+  _Msg({required this.id, required this.role, required this.body, this.sources = const [], this.reported = false, List<AssistantAction> actions = const [], this.cards = const []})
     : actions = List.of(actions);
   final int id;
   final String role;
@@ -46,6 +48,9 @@ class _Msg {
 
   /// Changes offered under this answer; removed once done or declined.
   final List<AssistantAction> actions;
+
+  /// Tarot cards drawn for this answer (animated when it arrives).
+  final List<(TarotDrawn, String)> cards;
 }
 
 /// Ask the Oracle: chat that uses the app's own engines first, then the AI the
@@ -319,7 +324,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       );
       if (!mounted) return;
       setState(() {
-        _msgs.add(_Msg(id: reply.messageId, role: 'assistant', body: reply.text, sources: reply.sources, actions: reply.actions));
+        _msgs.add(_Msg(id: reply.messageId, role: 'assistant', body: reply.text, sources: reply.sources, actions: reply.actions, cards: reply.cards));
       });
       unawaited(_remember(chatId, text, reply, cfg));
     } on AiException catch (e) {
@@ -609,6 +614,12 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       child: Column(
         crossAxisAlignment: mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
+          if (!mine && m.cards.isNotEmpty)
+            Padding(
+              key: Key('reveal-${m.id}'),
+              padding: const EdgeInsets.only(bottom: 8),
+              child: TarotReveal(cards: m.cards),
+            ),
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.86),
             child: Container(

@@ -18,6 +18,7 @@ import 'package:inkstone/data/content_repo.dart';
 import 'package:inkstone/data/onboarding.dart';
 import 'package:inkstone/data/tarot_catalog.dart';
 import 'package:inkstone/router.dart';
+import 'package:inkstone/widgets/tarot_reveal.dart';
 import 'dart:typed_data';
 import 'package:inkstone_engine/inkstone_engine.dart' show NatalTables;
 import 'package:inkstone/data/natal_data.dart';
@@ -481,6 +482,9 @@ void main() {
       await _pump(tester, 12);
       final n = store.notes.where((x) => x.section == NotebookSection.readings).single;
       expect(n.text, startsWith('Tarot '));
+      // The cards are shown in the chat, with the fading note.
+      expect(find.byType(TarotReveal), findsOneWidget);
+      expect(find.text('Tarot draws are remembered for 3 days.'), findsOneWidget);
     });
 
     testWidgets('starting a new chat folds the old one into the summary', (tester) async {
