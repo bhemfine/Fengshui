@@ -372,6 +372,62 @@ class AssistantStore {
     return Sqflite.firstIntValue(await db.rawQuery('SELECT COUNT(*) FROM reports')) ?? 0;
   }
 
+  // -- backup ---------------------------------------------------------------
+
+  static const _textCols = {
+    'notes': ['text', 'subject'],
+    'messages': ['body'],
+    'chats': ['title'],
+    'reports': ['note'],
+    'meta': ['value'],
+  };
+
+  /// Every row of every table, with the text decrypted (the backup file is
+  /// encrypted with the user's passphrase instead).
+  Future<Map<String, List<Map<String, Object?>>>> exportAll() async {
+    final db = await _database;
+    final out = <String, List<Map<String, Object?>>>{};
+    for (final t in _textCols.keys) {
+      final rows = <Map<String, Object?>>[];
+      for (final r in await db.query(t)) {
+        final m = Map<String, Object?>.from(r);
+        for (final c in _textCols[t]!) {
+          if (m[c] is String) m[c] = await _dec(m[c]);
+        }
+        rows.add(m);
+      }
+      out[t] = rows;
+    }
+    return out;
+  }
+
+  /// Replaces everything with [data] from [exportAll] (a restore).
+  Future<void> importAll(Map<String, Object?> data) async {
+    markWiped();
+    final db = await _database;
+    final enc = <String, List<Map<String, Object?>>>{};
+    for (final t in _textCols.keys) {
+      final rows = data[t];
+      if (rows is! List) continue;
+      enc[t] = [
+        for (final r in rows)
+          if (r is Map)
+            {
+              for (final e in Map<String, Object?>.from(r).entries)
+                e.key: _textCols[t]!.contains(e.key) && e.value is String ? await _enc(e.value as String) : e.value,
+            },
+      ];
+    }
+    await db.transaction((tx) async {
+      for (final t in _textCols.keys) {
+        await tx.delete(t);
+        for (final r in enc[t] ?? const <Map<String, Object?>>[]) {
+          await tx.insert(t, r, conflictAlgorithm: ConflictAlgorithm.replace);
+        }
+      }
+    });
+  }
+
   // -- wipe -----------------------------------------------------------------
 
   /// "Forget everything": the notebook, chats, messages and reports.
