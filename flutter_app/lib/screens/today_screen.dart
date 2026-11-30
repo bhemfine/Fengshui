@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inkstone_engine/inkstone_engine.dart' as eng;
-import 'package:inkstone/ai/ai_settings.dart';
 import 'package:inkstone/data/content_repo.dart';
 import 'package:inkstone/data/current_home.dart';
 import 'package:inkstone/data/household.dart';
@@ -83,17 +82,6 @@ class TodayScreen extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text('for ${shortName(me)}', style: InkText.small),
                 ]),
-              ),
-              ValueListenableBuilder<AiSettings?>(
-                valueListenable: AiSettingsStore.instance.current,
-                builder: (context, ai, _) => (ai?.configured ?? false)
-                    ? InkIconButton(
-                        key: const Key('today-ask'),
-                        icon: Icons.chat_bubble_outline,
-                        semanticLabel: 'Ask the Oracle',
-                        onTap: () => context.push(Routes.assistant),
-                      )
-                    : const SizedBox.shrink(),
               ),
             ]),
             InkstoneCard(

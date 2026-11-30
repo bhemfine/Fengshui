@@ -86,6 +86,14 @@ void main() {
       expect(find.text(t), findsWidgets, reason: t);
     }
     expect(find.text('Masters'), findsNothing);
+    // Ask the Oracle is the raised centre button; it opens the chat on top.
+    expect(find.bySemanticsLabel('Ask the Oracle'), findsWidgets);
+    await tester.tap(find.byKey(const Key('nav-ask')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Ask the Oracle'), findsWidgets);
+    appRouter.pop();
+    await tester.pump(const Duration(milliseconds: 400));
     await _go(tester, Routes.profile);
     expect(find.text('See plans'), findsNothing);
     expect(find.textContaining('Master Tan'), findsNothing);
