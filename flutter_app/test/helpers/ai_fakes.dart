@@ -61,6 +61,24 @@ class FakeAiClient implements AiClient {
   /// If set, note-taking requests wait on this (a slow provider).
   Completer<void>? extractionHold;
 
+  /// Tool steps the fake model answers with, in order. Empty: the model
+  /// "cannot use tools", so the app falls back to plain streamed chat.
+  final List<AiStep> steps = [];
+  final List<List<AiMessage>> stepMessages = [];
+  List<AiTool>? lastTools;
+  String? lastStepSystem;
+
+  @override
+  Future<AiStep> step({required String system, required List<AiMessage> messages, required List<AiTool> tools, int maxTokens = 1200}) async {
+    if (steps.isEmpty) throw AiException(AiErrorKind.toolsUnsupported, 'no tools');
+    lastTools = tools;
+    lastStepSystem = system;
+    stepMessages.add(List.of(messages));
+    if (error != null) throw error!;
+    if (hold != null) await hold!.future;
+    return steps.removeAt(0);
+  }
+
   @override
   Future<List<AiModelInfo>> listModels() async => models;
 

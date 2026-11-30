@@ -18,6 +18,9 @@ import 'package:inkstone/data/content_repo.dart';
 import 'package:inkstone/data/onboarding.dart';
 import 'package:inkstone/data/tarot_catalog.dart';
 import 'package:inkstone/router.dart';
+import 'package:inkstone/ai/assistant_engine.dart';
+import 'package:inkstone/data/household.dart';
+import 'package:inkstone/data/bazi_reading.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers/ai_fakes.dart';
@@ -121,6 +124,8 @@ void main() {
     };
     AiSettingsStore.instance.current.value = null;
     onboardingComplete = true;
+    // Earlier tests' fake model "could not use tools"; start fresh.
+    AssistantSession.noTools.clear();
   });
 
   tearDown(() {
@@ -139,6 +144,7 @@ void main() {
       crystals: j('assets/content/crystals.json'),
       rituals: j('assets/content/rituals.json'),
     ));
+    BaziTexts.setForTest(BaziTexts(j('assets/content/bazi_readings.json')));
     TarotCatalog.setForTest(TarotCatalog.parse(
       readings: j('assets/content/tarot/readings.json'),
       classifier: j('assets/content/tarot/classifier.json'),
@@ -437,6 +443,27 @@ void main() {
       expect(find.byKey(const Key('assistant-error')), findsNothing);
       expect(store.msgs.where((m) => m.role == 'assistant').length, 2);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with tools: it looks things up, shows a button for a change, and only does it on tap', (tester) async {
+      client.steps.addAll([
+        const AiStep(toolCalls: [
+          AiToolCall(id: 't1', name: 'propose_add_family_member', args: {'name': 'Mei Ling', 'birth_date': '1962-03-09', 'gender': 'female', 'relation': 'parent'}),
+        ]),
+        const AiStep(text: 'I can add your mother. Tap Do it below.'),
+      ]);
+      await openChat(tester);
+      final before = household.value.length;
+      await _type(tester, 'chat-input', 'Add my mum Mei Ling, born 9 March 1962');
+      await _tap(tester, find.byKey(const Key('send')));
+      await _pump(tester, 12);
+      expect(find.text('I can add your mother. Tap Do it below.'), findsOneWidget);
+      expect(find.text('Add Mei Ling to your family'), findsOneWidget);
+      expect(household.value.length, before, reason: 'nothing until the user taps');
+      await _tap(tester, find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('action-do-')));
+      expect(household.value.length, before + 1);
+      expect(household.value.last.relation, 'parent');
+      expect(find.text('Add Mei Ling to your family'), findsNothing);
     });
 
     testWidgets('a tarot draw lands in Readings history', (tester) async {
