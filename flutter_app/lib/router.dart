@@ -33,6 +33,7 @@ import 'screens/ai_settings_screen.dart';
 import 'screens/assistant_screen.dart';
 import 'screens/memory_screen.dart';
 import 'screens/home_hub_screen.dart';
+import 'screens/family_screen.dart';
 import 'screens/home_reading_screen.dart';
 import 'screens/read_home_screen.dart';
 import 'package:latlong2/latlong.dart';
@@ -79,6 +80,7 @@ abstract final class Routes {
   static const homeHub = '/home';
   static const readHome = '/read-home';
   static const homeReading = '/home-reading';
+  static const family = '/family';
 }
 
 GoRoute _r(String path, Widget child) => GoRoute(
@@ -244,6 +246,7 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             _r(Routes.profile, const ProfileScreen()),
+            _r(Routes.family, const FamilyScreen()),
           ],
         ),
       ],
