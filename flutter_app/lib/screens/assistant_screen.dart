@@ -533,10 +533,34 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
-          child: Text(
-            'Sent to ${s.provider.label} · ${s.model}, not to us. AI-written guidance, not advice.',
-            key: const Key('assistant-privacy-line'),
-            style: InkText.caption,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  'Sent to ${s.provider.label} · ${s.model}, not to us. AI-written guidance, not advice.',
+                  key: const Key('assistant-privacy-line'),
+                  style: InkText.caption,
+                ),
+              ),
+              const SizedBox(width: 8),
+              // For when an answer leaves the user unsure: an honest page (masters are not open yet).
+              Semantics(
+                button: true,
+                label: 'Unsure? Talk to a master',
+                child: InkWell(
+                  key: const Key('assistant-master-link'),
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: () => context.push(Routes.mastersWaitlist),
+                  child: ExcludeSemantics(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                      child: Text('Unsure? Talk to a master', style: InkText.caption.copyWith(color: AppColors.gold2, decoration: TextDecoration.underline, decorationColor: AppColors.gold2)),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -719,6 +743,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
             'home' => Routes.homeHub,
             'tarot' => Routes.tarot,
             'month' => Routes.monthly,
+            'masters_waitlist' => Routes.mastersWaitlist,
             _ => null,
           };
           if (route != null && mounted) unawaited(context.push(route));

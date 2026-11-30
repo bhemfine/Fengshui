@@ -45,6 +45,7 @@ const assistantScreens = {
   'home': 'Home',
   'tarot': 'Tarot',
   'month': 'This month',
+  'masters_waitlist': 'Talk to a master',
 };
 
 /// The app's functions, offered to the model. Look-ups run at once; the
@@ -164,10 +165,10 @@ const assistantTools = <AiTool>[
   ),
   AiTool(
     name: 'propose_open_screen',
-    description: 'Offer a button that opens a screen of the app (for example Read my home to save their home, or Find a good date).',
+    description: 'Offer a button that opens a screen of the app (for example Read my home to save their home, Find a good date, or masters_waitlist when the user is unsure, anxious about a big decision, or asks for a real person).',
     parameters: {
       'type': 'object',
-      'properties': {'screen': {'type': 'string', 'enum': ['good_dates', 'read_my_home', 'bazi', 'your_year', 'family', 'backup', 'home', 'tarot', 'month']}},
+      'properties': {'screen': {'type': 'string', 'enum': ['good_dates', 'read_my_home', 'bazi', 'your_year', 'family', 'backup', 'home', 'tarot', 'month', 'masters_waitlist']}},
       'required': ['screen'],
     },
   ),
