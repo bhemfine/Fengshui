@@ -235,6 +235,38 @@ void main() {
     expect(await s.currentChatId(), 1, reason: 'old chats are kept');
     expect(await s.undigestedChats(), isEmpty);
     await s.close();
+    // The upgraded note and chat title are stored encrypted, not as plain text.
+    final raw = await databaseFactory.openDatabase(path);
+    expect((await raw.query('notes')).single['text'], startsWith('enc1:'));
+    expect((await raw.query('chats')).single['title'], startsWith('enc1:'));
+    await raw.close();
+    await databaseFactory.deleteDatabase(path);
+  });
+
+  dbTest('what the user and assistant wrote is encrypted on disk and reads back as text', () async {
+    final dir = await tempDirectory();
+    final path = '$dir/assistant_test_enc.db';
+    await databaseFactory.deleteDatabase(path);
+    final s = AssistantStore.atPath(path);
+    final chat = await s.createChat(title: 'Moving to Punggol');
+    await s.addMessage(chat, 'user', 'My mother Mei Ling moves in next March');
+    await s.insertNote(section: NotebookSection.people, subject: 'Mei Ling', text: 'Mei Ling is the user\'s mother');
+    await s.setMeta('summary', 'Planning a move with her mother.');
+    expect((await s.messages(chat)).single.body, 'My mother Mei Ling moves in next March');
+    expect((await s.listNotes()).single.subject, 'Mei Ling');
+    expect(await s.getMeta('summary'), 'Planning a move with her mother.');
+    await s.close();
+    final raw = await databaseFactory.openDatabase(path);
+    final dump = [
+      ...await raw.query('messages'),
+      ...await raw.query('notes'),
+      ...await raw.query('meta'),
+      ...await raw.query('chats'),
+    ].map((r) => r.values.join('|')).join('\n');
+    expect(dump, isNot(contains('Mei Ling')));
+    expect(dump, isNot(contains('Punggol')));
+    expect(dump, contains('enc1:'));
+    await raw.close();
     await databaseFactory.deleteDatabase(path);
   });
 }

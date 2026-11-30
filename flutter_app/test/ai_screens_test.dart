@@ -282,9 +282,11 @@ void main() {
       await _go(tester, Routes.aiSettings);
       expect(find.byKey(const Key('ai-remove-key')), findsOneWidget);
       await _tap(tester, find.byKey(const Key('ai-remove-key')));
-      expect(secrets.data, isNotEmpty, reason: 'asks first');
+      // (The store also holds the key that encrypts saved data; only the AI key is removed.)
+      Iterable<String> aiKeys() => secrets.data.keys.where((k) => k != 'data.key.v1');
+      expect(aiKeys(), isNotEmpty, reason: 'asks first');
       await _tap(tester, find.byKey(const Key('ai-remove-confirm')));
-      expect(secrets.data, isEmpty);
+      expect(aiKeys(), isEmpty);
       expect(find.text('Key removed from this phone.'), findsOneWidget);
       expect(AiSettingsStore.instance.isConfigured, isFalse);
       await _go(tester, Routes.profile);

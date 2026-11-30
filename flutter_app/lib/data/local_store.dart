@@ -3,14 +3,19 @@ import 'dart:convert';
 import 'package:inkstone_engine/inkstone_engine.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'data_cipher.dart';
+
 /// On-device only key/value store (Android SharedPreferences in the app's
 /// private folder; Android backup is off in the manifest). Holds checklist
 /// answers, the last property type, the current home (facing, address, floor)
 /// notification preferences, the household birth profiles, saved house
 /// results and drafts, and the first-run complete flag.
 ///
-/// This is not an encrypted database. "Delete my data" clears these keys.
-/// TODO(phase-2): move to the encrypted drift database once it lands.
+/// Personal values (saveString/loadString: household birth details, the
+/// home, saved readings and drafts) are encrypted with [DataCipher]; the key
+/// is in the Android Keystore. Checklist answers, the property type and
+/// simple switches are not personal and stay plain. "Delete my data" clears
+/// these keys.
 class LocalStore {
   LocalStore._();
   static final LocalStore instance = LocalStore._();
@@ -71,12 +76,30 @@ class LocalStore {
 
   Future<String?> loadString(String key) async {
     final p = await _prefs();
-    return p?.getString(key);
+    final raw = p?.getString(key);
+    if (raw == null) return null;
+    final plain = await DataCipher.decrypt(raw);
+    // Older plain-text values are encrypted the first time they are read.
+    if (plain != null && !DataCipher.isEncrypted(raw)) {
+      final enc = await DataCipher.encrypt(plain);
+      if (DataCipher.isEncrypted(enc)) await p?.setString(key, enc);
+    }
+    return plain;
   }
 
   Future<void> saveString(String key, String value) async {
     final p = await _prefs();
-    await p?.setString(key, value);
+    await p?.setString(key, await DataCipher.encrypt(value));
+  }
+
+  /// The stored form (encrypted), for backups. Not for reading values.
+  Future<Map<String, Object>> rawAll() async {
+    final p = await _prefs();
+    if (p == null) return {};
+    return {
+      for (final k in p.getKeys())
+        if (p.get(k) case final Object v) k: v,
+    };
   }
 
   Future<void> remove(String key) async {
