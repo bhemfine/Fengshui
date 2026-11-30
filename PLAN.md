@@ -1764,22 +1764,22 @@ Confirm with the product owner before building any item below. Android only. No 
 | Today / Month / Your Year | Built | Written 2026–2035 (12 animals); rule-based fallback for any other year |
 | Quick check, direction calculator, map bearing, listing import | Built | Facing is never auto-chosen. Map tiles and Nominatim are not licensed for production |
 | Home checklist | Built | Persisted in SharedPreferences. `local_store.dart` |
-| Compatibility | Partial | Engine result for the example couple only |
-| User profiles | Not built | Hardcoded Alex (main) and Sam (partner) |
+| Compatibility | Built | Any two people via Ask the Oracle; screen shows the couple |
+| User profiles | Built | Example couple by default; Me > Family adds, edits and removes people (section 26) |
 | Home facing persistence | Built | SharedPreferences (`current_home.v1`); cleared by Delete my data |
 | Floor-plan tab | Built | Gallery and camera; 3×3 overlay with facing at the bottom; stylised grid only if no photo |
 | Floor-element note | Built | He Tu last digit, labelled popular belief, on quick check / floor / house check |
 | Tarot | Built (offline) | 78 cards, on-device classifier and composed reading; typography fronts, no card art yet |
 | Palm / face | Demo / not built | Hardcoded palm; no face reading |
 | Ask the Master | Not built | |
-| I Ching / Western natal | Not built | When natal is built: use JPL DE421/DE440 tables via Skyfield (MIT) at build time — not Swiss Ephemeris (AGPL) |
+| Western natal | Built | DE421 tables at build time (jplephem/de421, MIT); Placidus; GeoNames birthplaces (section 26). I Ching not built |
 | Replacement stars (替卦) | Not built | |
 | Crystals / rituals | Partial | Used in Your Year lists; no browser; shop is fake |
 | Masters marketplace | Demo, hidden | Sample data and snack stubs. Off the bottom nav and Me since 30 Nov 2026 (section 25); routes kept for review links |
 | Paywall / Play Billing | Demo, hidden | Subscribe does not bill; the plans page is no longer linked (section 25). No IAP or ads SDK |
-| Notifications | Built | Opt-in daily card, inexact, generic text; time picker on Me |
+| Notifications | Built | Daily card, clash-day and solar-term alerts (opt-in, generic text) |
 | Chinese localisation | Out of scope | English only, decided 27 Nov 2026. The language control in Me stays English. |
-| Encrypted database and backup | Not built | Android Auto Backup is already off |
+| Encrypted data and backup | Built | AES-256-GCM, key in the Keystore; passphrase-encrypted backup file (section 26). Android Auto Backup stays off |
 | Crash reporting | Built | Local last-20 logs, no PII; Me → Send crash report uses the share sheet |
 
 Routes are in `flutter_app/lib/router.dart`. Bottom nav: Today, Home, Readings, Masters, Me. Version is `0.1.0+1`. `applicationId` is the placeholder `com.inkstone.app`. Release builds are signed with the **debug key** (`flutter_app/android/app/build.gradle.kts`). `targetSdk` is 36 via Flutter 3.50.1; `minSdk` is 26. The launcher icon is byte-identical to the default Flutter template. Direct pub packages are BSD, MIT or Apache — **no AGPL in `pubspec.lock`**.
@@ -2261,3 +2261,21 @@ Home tab opens on a hub. One wizard in four steps with silent drafts; one merged
 
 ### Still open (needs the owner)
 Release signing and final app id; Play Billing or a free launch; licensed map tiles and geocoder; legal view on listing import; hosted privacy policy and Data safety (add the AI wording); encrypted storage; practitioner review of the copy; real-phone test (`docs/phone_test_checklist.md`), especially the reminder, back gestures, compass and text size.
+
+
+---
+
+## 26. Second pass (30 Nov 2026): family, encryption, backup, good dates, summaries, assistant tools, natal chart
+
+Approved by the owner ("go all"). Code and tests only; **no APK built**. Flutter 3.50.1: `flutter analyze` 0 errors and 0 warnings, `flutter test` 393 pass, engine `dart test` 122 pass.
+
+- **Family.** Me > Family: edit the partner, add parents, children or anyone (name, birth date, optional time, gender, relation), remove with Undo. Everyone appears in Read my home, BaZi, the natal chart and the assistant.
+- **Encryption.** `lib/data/data_cipher.dart`: AES-256-GCM, a random key in the Android Keystore (flutter_secure_storage). Encrypted: birth details, the home, saved readings and drafts, and the assistant's notebook, chats, summary and report notes. Old plain data is converted on first read. Not encrypted: plan photo, checklist answers, simple switches, the notebook text file the user exports. Package: cryptography (Apache-2.0).
+- **Backup.** Me > Backup: a `.sgof` file encrypted with the user's passphrase (PBKDF2-HMAC-SHA256 150,000 rounds + AES-256-GCM), saved via the Android document picker or share sheet, restorable on any phone. AI keys are not included. Me warns until a backup exists. Package: file_picker (MIT). Google Drive sign-in is not used.
+- **Good dates and alerts.** Engine `findGoodDates` and `clashDays` (Day Officer, clashes with anyone ticked, Year Breaker for big events, ranked by day score). Find a good date screen (Today, Readings). Clash-day and solar-term alerts for the next 60 days, refreshed at each start.
+- **BaZi in plain English.** Engine Ten Gods. `content/bazi_readings.json` (10 Day Masters, strength, elements, the ten-year phase by Ten God). BaZi screen card for any family member, each part citing the chart fact.
+- **Assistant tools.** Ask the Oracle can call the app's engines itself (almanac, good dates, BaZi, Your Year, natal chart, home, any facing, comparing two people, tarot, family) for up to 5 rounds, and propose changes (add a family member, daily reminder, open a screen) that need a tap to happen. Claude and OpenAI-compatible formats; models without tools fall back to the keyword facts.
+- **Natal chart.** `tools/natal_tables.py` builds 1900-2050 positions from NASA/JPL DE421 (via the `de421` and `jplephem` packages, MIT; Skyfield was not needed). Checked against published J2000 positions, the April 2024 eclipse, the March 2025 lunar eclipse and the 2024 equinox. Engine: interpolation, Delta T, sidereal time, Ascendant, MC, Placidus houses, aspects, mean node. Birthplaces from GeoNames (CC BY 4.0) with historical clock offsets. Screen with wheel, plain-English Sun / Moon / rising and planets. Texts in `content/natal_readings.json`.
+- **Docs.** Privacy policy opening sections now describe encryption and backup. Licence page credits the fonts, GeoNames and DE421.
+
+**Still needs the owner:** practitioner review of the BaZi and natal texts; release signing and app id; billing or free launch; map licence; listing-import legal view; hosted privacy policy; a real-phone test (backup save/restore through the document picker, Keystore, notifications, tool calls with a real key).

@@ -8,7 +8,7 @@ Contact: [support email]
 
 - There is no account and no company server that keeps your personal data.
 - What you save stays **on this phone**, in the app's private folder. Android's automatic backup is switched **off**.
-- This build does **not** use an encrypted database. Checklist answers, the current home (facing, address, floor, unit, property type, completion year), notification time, and floor-plan photos are stored in ordinary on-device files (SharedPreferences and the app documents folder). Example birth profiles are built into the app and are not user-editable storage yet.
+- Personal details you save (family birth details and birthplaces, your home, saved readings and drafts, and the AI assistant's notebook and chats) are **encrypted on the phone** (AES-256-GCM) with a key kept in the Android Keystore. Checklist answers, simple settings and the floor-plan photo are stored in ordinary files in the app's private folder.
 - "Delete my data" on the Me screen clears those saved items, the floor-plan photo, notification settings and local crash reports, and resets the home to the example. Uninstalling the app also removes them.
 - Optional permissions: **camera** (only if you photograph a floor plan), **notifications** (only if you turn on the daily reminder). There is no location permission.
 - Listing import and maps use the internet. Crash reports stay on the phone until you choose **Send crash report**, which opens your share sheet; we do not receive them unless you send them to us.
@@ -31,7 +31,7 @@ We cannot read any of this from our side. If you uninstall the app or use **Dele
 
 ## 3. Optional backup
 
-Encrypted backup and Google Drive backup are **not built**. Do not rely on a backup of this prototype. Intended launch behaviour, if it ships, will be described here before release.
+You can make a backup file from Me > Backup. It is encrypted with a passphrase you choose (we never see it and cannot reset it) and saved wherever you pick, such as your own Google Drive or Downloads. It contains your family and birth details, homes and readings, the floor plan, settings, and the assistant's notebook and chats; it does not contain AI API keys. We do not receive or store backups. If you lose the passphrase, the backup cannot be opened.
 
 ## 3a. Permissions (this build)
 
