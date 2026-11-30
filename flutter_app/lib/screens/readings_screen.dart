@@ -36,6 +36,7 @@ class ReadingsScreen extends StatelessWidget {
         ai ? Routes.assistant : Routes.aiSettings,
       ),
       (Icons.back_hand_outlined, 'Palm reading', 'Example only — not a real reading yet', Routes.palm),
+      (Icons.support_agent_outlined, 'Talk to a master', 'Coming soon', Routes.mastersWaitlist),
     ];
     return InkstoneScaffold(
       children: [

@@ -47,6 +47,7 @@ const paths = [
   '/backup',
   '/good-dates',
   '/natal',
+  '/talk-to-a-master',
 ];
 
 void main() {

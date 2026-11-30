@@ -37,6 +37,7 @@ import 'screens/family_screen.dart';
 import 'screens/backup_screen.dart';
 import 'screens/good_dates_screen.dart';
 import 'screens/natal_screen.dart';
+import 'screens/masters_waitlist_screen.dart';
 import 'screens/home_reading_screen.dart';
 import 'screens/read_home_screen.dart';
 import 'package:latlong2/latlong.dart';
@@ -87,6 +88,7 @@ abstract final class Routes {
   static const backup = '/backup';
   static const goodDates = '/good-dates';
   static const natal = '/natal';
+  static const mastersWaitlist = '/talk-to-a-master';
 }
 
 GoRoute _r(String path, Widget child) => GoRoute(
@@ -249,6 +251,7 @@ final GoRouter appRouter = GoRouter(
             _r(Routes.compatibility, const LiveRefresh(child: CompatibilityScreen())),
             _r(Routes.goodDates, const LiveRefresh(child: GoodDatesScreen())),
             _r(Routes.natal, const NatalScreen()),
+            _r(Routes.mastersWaitlist, const MastersWaitlistScreen()),
           ],
         ),
         StatefulShellBranch(
