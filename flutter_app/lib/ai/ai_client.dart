@@ -20,6 +20,9 @@ enum AiErrorKind {
 
   /// The model or server cannot use tools; the app falls back to plain chat.
   toolsUnsupported,
+
+  /// The model cannot read pictures.
+  noVision,
 }
 
 /// Anything that goes wrong talking to a provider. [message] is already safe
@@ -34,12 +37,44 @@ class AiException implements Exception {
   String toString() => message;
 }
 
+/// A picture sent with a question. Kept in memory only for the request.
+class AiImage {
+  const AiImage(this.bytes, {this.mime = 'image/jpeg'});
+  final List<int> bytes;
+  final String mime;
+  String get base64Data => base64Encode(bytes);
+}
+
 class ChatTurn {
-  const ChatTurn(this.role, this.content);
+  const ChatTurn(this.role, this.content, {this.images = const []});
 
   /// 'user' or 'assistant'.
   final String role;
   final String content;
+
+  /// Pictures for this turn (only the latest question carries any).
+  final List<AiImage> images;
+}
+
+Object _anthropicContent(String text, List<AiImage> images) => images.isEmpty
+    ? text
+    : [
+        for (final im in images) {'type': 'image', 'source': {'type': 'base64', 'media_type': im.mime, 'data': im.base64Data}},
+        {'type': 'text', 'text': text.isEmpty ? '(see the picture)' : text},
+      ];
+
+Object _openAiContent(String text, List<AiImage> images) => images.isEmpty
+    ? text
+    : [
+        {'type': 'text', 'text': text.isEmpty ? '(see the picture)' : text},
+        for (final im in images) {'type': 'image_url', 'image_url': {'url': 'data:${im.mime};base64,${im.base64Data}'}},
+      ];
+
+/// True when an error body says the model cannot take images.
+bool _saysNoVision(String body) {
+  final b = body.toLowerCase();
+  return (b.contains('image') || b.contains('vision') || b.contains('multimodal')) &&
+      (b.contains('not support') || b.contains('unsupported') || b.contains('does not support') || b.contains('not available') || b.contains('invalid'));
 }
 
 /// A function the model may call, with a JSON Schema for its arguments.
@@ -66,11 +101,12 @@ class AiToolResult {
 
 /// One message in a conversation that uses tools.
 class AiMessage {
-  const AiMessage.user(this.text) : role = 'user', toolCalls = const [], toolResults = const [];
-  const AiMessage.assistant(this.text, {this.toolCalls = const []}) : role = 'assistant', toolResults = const [];
-  const AiMessage.toolResults(this.toolResults) : role = 'tool', text = '', toolCalls = const [];
+  const AiMessage.user(this.text, {this.images = const []}) : role = 'user', toolCalls = const [], toolResults = const [];
+  const AiMessage.assistant(this.text, {this.toolCalls = const []}) : role = 'assistant', toolResults = const [], images = const [];
+  const AiMessage.toolResults(this.toolResults) : role = 'tool', text = '', toolCalls = const [], images = const [];
   final String role;
   final String text;
+  final List<AiImage> images;
   final List<AiToolCall> toolCalls;
   final List<AiToolResult> toolResults;
 }
@@ -228,6 +264,8 @@ class AiTimeouts {
   final Duration request, firstByte, idle;
 }
 
+const _noVisionMessage = 'This model cannot read pictures. Choose a model that can see images in AI assistant settings, or ask without the photo.';
+
 abstract class _BaseClient implements AiClient {
   _BaseClient(this.config, this.client, this.timeouts);
   final AiConfig config;
@@ -313,6 +351,9 @@ abstract class _BaseClient implements AiClient {
       try {
         b = await resp.stream.bytesToString().timeout(timeouts.request);
       } catch (_) {}
+      if ((resp.statusCode == 400 || resp.statusCode == 404 || resp.statusCode == 422) && _saysNoVision(b)) {
+        throw _err(AiErrorKind.noVision, _noVisionMessage, status: resp.statusCode);
+      }
       throw _httpError(resp.statusCode, b);
     }
     return resp;
@@ -327,6 +368,9 @@ abstract class _BaseClient implements AiClient {
       throw _netError(e);
     }
     if (r.statusCode != 200) {
+      if ((r.statusCode == 400 || r.statusCode == 404 || r.statusCode == 422) && _saysNoVision(r.body)) {
+        throw _err(AiErrorKind.noVision, _noVisionMessage, status: r.statusCode);
+      }
       if ((r.statusCode == 400 || r.statusCode == 404 || r.statusCode == 422) && _saysNoTools(r.body)) {
         throw _err(AiErrorKind.toolsUnsupported, 'This model cannot use the app\'s tools.', status: r.statusCode);
       }
@@ -451,7 +495,7 @@ class AnthropicClient extends _BaseClient {
       'stream': true,
       'system': system,
       'messages': [
-        for (final m in messages) {'role': m.role, 'content': m.content},
+        for (final m in messages) {'role': m.role, 'content': _anthropicContent(m.content, m.images)},
       ],
     });
     final streamed = (resp.headers['content-type'] ?? '').toLowerCase().contains('text/event-stream');
@@ -545,7 +589,7 @@ extension AnthropicClientTools on AnthropicClient {
         for (final c in m.toolCalls) {'type': 'tool_use', 'id': c.id, 'name': c.name, 'input': c.args},
       ];
     }
-    return m.text;
+    return _anthropicContent(m.text, m.images);
   }
 }
 
@@ -629,7 +673,7 @@ class OpenAiCompatClient extends _BaseClient {
       'max_tokens': maxTokens,
       'messages': [
         {'role': 'system', 'content': system},
-        for (final m in messages) {'role': m.role, 'content': m.content},
+        for (final m in messages) {'role': m.role, 'content': _openAiContent(m.content, m.images)},
       ],
     });
     final streamed = (resp.headers['content-type'] ?? '').toLowerCase().contains('text/event-stream');
@@ -704,7 +748,7 @@ class OpenAiCompatClient extends _BaseClient {
               ],
             }
           else
-            {'role': m.role, 'content': m.text},
+            {'role': m.role, 'content': _openAiContent(m.text, m.images)},
       ],
     });
     final choices = j['choices'];
