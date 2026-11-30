@@ -216,7 +216,7 @@ void main() {
       expect(find.text('Claude · claude-y'), findsOneWidget);
       expect(find.byKey(const Key('me-ask-inkstone')), findsOneWidget);
       await _go(tester, Routes.today);
-      expect(find.byKey(const Key('today-ask')), findsOneWidget);
+      expect(find.byKey(const Key('nav-ask')), findsOneWidget, reason: 'the centre button of the bottom bar');
     });
 
     testWidgets('a rejected key shows a clear message and the key is not echoed', (tester) async {

@@ -276,6 +276,10 @@ class InkShell extends StatelessWidget {
       body: navigationShell,
       bottomNavigationBar: InkBottomNav(
         currentIndex: navigationShell.currentIndex,
+        onAsk: () {
+          ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
+          context.push(Routes.assistant);
+        },
         onTap: (i) {
           ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
           navigationShell.goBranch(
