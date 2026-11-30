@@ -10,6 +10,7 @@ import 'package:inkstone/theme/colors.dart';
 import 'package:inkstone/theme/typography.dart';
 import 'package:inkstone/widgets/widgets.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:inkstone/data/backup.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -22,12 +23,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int _hour = DailyNotifications.defaultHour;
   int _minute = DailyNotifications.defaultMinute;
   bool _loaded = false;
+  DateTime? _lastBackup;
+
+  String get _lastBackupLabel {
+    final d = _lastBackup!;
+    return '${d.day}/${d.month}/${d.year}';
+  }
+
+  Future<void> _loadBackup() async {
+    final d = await Backup.lastBackup();
+    if (mounted) setState(() => _lastBackup = d);
+  }
 
   @override
   void initState() {
     super.initState();
     household.addListener(_onHousehold);
     _load();
+    _loadBackup();
   }
 
   void _onHousehold() {
@@ -263,6 +276,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             );
           },
+        ),
+        KeyedSubtree(
+          key: const Key('me-backup'),
+          child: nav(
+            'Backup',
+            _lastBackup == null ? 'No backup yet. Uninstalling would lose everything' : 'Last backup $_lastBackupLabel',
+            () async {
+              await context.push(Routes.backup);
+              _loadBackup();
+            },
+          ),
         ),
         nav(
           'Family',
