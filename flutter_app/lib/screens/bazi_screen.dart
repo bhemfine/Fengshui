@@ -9,12 +9,21 @@ import 'package:inkstone/theme/colors.dart';
 import 'package:inkstone/theme/typography.dart';
 import 'package:inkstone/widgets/widgets.dart';
 
-class BaziScreen extends StatelessWidget {
+class BaziScreen extends StatefulWidget {
   const BaziScreen({super.key});
 
   @override
+  State<BaziScreen> createState() => _BaziScreenState();
+}
+
+class _BaziScreenState extends State<BaziScreen> {
+  int _who = 0;
+
+  @override
   Widget build(BuildContext context) {
-    final me = mainUser;
+    final people = household.value;
+    if (_who >= people.length) _who = 0;
+    final me = people.isEmpty ? mainUser : people[_who];
     final c = PersonChart(me);
     final pillars = c.pillars;
     final luck = c.luckPillars();
@@ -45,6 +54,14 @@ class BaziScreen extends StatelessWidget {
             const SourceBadge(label: SourceBadge.calculated),
           ],
         ),
+        if (people.length > 1) ...[
+          const SizedBox(height: 8),
+          ChoicePills<int>(
+            options: [for (final (i, p) in people.indexed) (i, shortName(p))],
+            selected: _who,
+            onSelected: (i) => setState(() => _who = i),
+          ),
+        ],
         const SizedBox(height: 8),
         Row(
           children: [
@@ -79,6 +96,7 @@ class BaziScreen extends StatelessWidget {
             ),
           ),
         ),
+        BaziReadingCard(key: ValueKey('reading-$_who'), person: me),
         InkstoneCard(
           key: const Key('bazi-zodiac'),
           title: 'Zodiac · ${z.name} ${z.pillar.chinese}',
