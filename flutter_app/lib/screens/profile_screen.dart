@@ -266,11 +266,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         nav(
           'Family',
-          '${shortName(partner)} — partner, Kua ${partner.kua.kua}',
-          () => showInkSnack(
-            context,
-            'Partner details cannot be changed in the app yet.',
-          ),
+          household.value.length > 2
+              ? '${shortName(partner)} and ${household.value.length - 2} more'
+              : '${shortName(partner)} — partner, Kua ${partner.kua.kua}. Add parents or children',
+          () => context.push(Routes.family),
         ),
         InkstoneCard(
           child: Column(

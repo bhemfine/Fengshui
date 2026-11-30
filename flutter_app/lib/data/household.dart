@@ -15,6 +15,7 @@ class KuaPerson {
     this.saved = false,
     this.example = false,
     this.timeKnown = true,
+    this.relation,
   });
 
   final String name;
@@ -23,6 +24,10 @@ class KuaPerson {
   final bool saved;
   final bool example;
   final bool timeKnown;
+
+  /// How this person is related to the main user ("partner", "parent", ...).
+  /// Null for the main user and for older saved data.
+  final String? relation;
 
   KuaResult get kua => computeKua(
     timeKnown ? birth : DateTime(birth.year, birth.month, birth.day, 12),
@@ -39,6 +44,7 @@ class KuaPerson {
     bool? saved,
     bool? example,
     bool? timeKnown,
+    String? relation,
   }) => KuaPerson(
     name: name ?? this.name,
     birth: birth ?? this.birth,
@@ -46,6 +52,7 @@ class KuaPerson {
     saved: saved ?? this.saved,
     example: example ?? this.example,
     timeKnown: timeKnown ?? this.timeKnown,
+    relation: relation ?? this.relation,
   );
 
   Map<String, Object?> toJson() => {
@@ -55,6 +62,7 @@ class KuaPerson {
     'saved': saved,
     'example': example,
     'timeKnown': timeKnown,
+    'relation': ?relation,
   };
 
   factory KuaPerson.fromJson(Map<String, Object?> m) {
@@ -70,6 +78,7 @@ class KuaPerson {
       saved: m['saved'] == true,
       example: m['example'] == true,
       timeKnown: m['timeKnown'] == true,
+      relation: m['relation'] as String?,
     );
   }
 }
@@ -163,9 +172,68 @@ Future<void> _persistHousehold() async {
   await LocalStore.instance.saveString(householdKey, encoded);
 }
 
-/// Replace the main user, keep the partner, and save both on the phone.
+/// Relations offered when adding someone to the household.
+const familyRelations = ['partner', 'parent', 'child', 'sibling', 'grandparent', 'other'];
+
+String relationLabel(String? r) => switch (r) {
+  'partner' => 'Partner',
+  'parent' => 'Parent',
+  'child' => 'Child',
+  'sibling' => 'Brother or sister',
+  'grandparent' => 'Grandparent',
+  'other' => 'Lives with us',
+  _ => 'Family',
+};
+
+/// Replace the main user, keep everyone else, and save on the phone.
 Future<void> setMainUser(KuaPerson person) async {
-  household.value = [person, partner];
+  final rest = household.value.length > 1 ? household.value.sublist(1) : [defaultPartner];
+  household.value = [person, ...rest];
+  await _persistHousehold();
+}
+
+/// Replace the partner (person 2, used by compatibility and the couple fit).
+Future<void> setPartner(KuaPerson person) async {
+  final list = List.of(household.value);
+  final p = person.copyWith(relation: 'partner', saved: true);
+  if (list.length < 2) {
+    list.add(p);
+  } else {
+    list[1] = p;
+  }
+  household.value = list;
+  await _persistHousehold();
+}
+
+/// Add a parent, child or anyone else who lives with you.
+Future<void> addFamilyMember(KuaPerson person) async {
+  household.value = [...household.value, person.copyWith(saved: true, example: false)];
+  await _persistHousehold();
+}
+
+/// Change someone after the first two (main user and partner have their own setters).
+Future<void> updateFamilyMember(int index, KuaPerson person) async {
+  if (index < 2 || index >= household.value.length) return;
+  final list = List.of(household.value)..[index] = person.copyWith(saved: true, example: false);
+  household.value = list;
+  await _persistHousehold();
+}
+
+/// Remove someone after the first two. Returns the removed person (for Undo).
+Future<KuaPerson?> removeFamilyMember(int index) async {
+  if (index < 2 || index >= household.value.length) return null;
+  final list = List.of(household.value);
+  final gone = list.removeAt(index);
+  household.value = list;
+  await _persistHousehold();
+  return gone;
+}
+
+/// Put someone back where they were (Undo after a remove).
+Future<void> insertFamilyMember(int index, KuaPerson person) async {
+  final list = List.of(household.value);
+  list.insert(index.clamp(2, list.length), person);
+  household.value = list;
   await _persistHousehold();
 }
 
