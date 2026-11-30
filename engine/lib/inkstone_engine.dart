@@ -19,3 +19,4 @@ export 'src/plan_grid.dart';
 export 'src/sg_time.dart';
 export 'src/date_finder.dart';
 export 'src/ten_gods.dart';
+export 'src/natal.dart';

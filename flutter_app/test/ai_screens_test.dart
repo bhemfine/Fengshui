@@ -18,6 +18,9 @@ import 'package:inkstone/data/content_repo.dart';
 import 'package:inkstone/data/onboarding.dart';
 import 'package:inkstone/data/tarot_catalog.dart';
 import 'package:inkstone/router.dart';
+import 'dart:typed_data';
+import 'package:inkstone_engine/inkstone_engine.dart' show NatalTables;
+import 'package:inkstone/data/natal_data.dart';
 import 'package:inkstone/ai/assistant_engine.dart';
 import 'package:inkstone/data/household.dart';
 import 'package:inkstone/data/bazi_reading.dart';
@@ -145,6 +148,11 @@ void main() {
       rituals: j('assets/content/rituals.json'),
     ));
     BaziTexts.setForTest(BaziTexts(j('assets/content/bazi_readings.json')));
+    NatalData.setForTest(NatalData(
+      tables: NatalTables.parse(ByteData.sublistView(File('assets/natal/positions.bin').readAsBytesSync())),
+      cities: const [],
+      texts: j('assets/content/natal_readings.json'),
+    ));
     TarotCatalog.setForTest(TarotCatalog.parse(
       readings: j('assets/content/tarot/readings.json'),
       classifier: j('assets/content/tarot/classifier.json'),

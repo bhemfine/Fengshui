@@ -25,6 +25,10 @@ Future<void> main() async {
       yield LicenseEntryWithLineBreaks([f], await rootBundle.loadString('assets/fonts/OFL-$f.txt'));
     }
   });
+  LicenseRegistry.addLicense(() async* {
+    yield const LicenseEntryWithLineBreaks(['Birthplaces (GeoNames)'], 'City names and coordinates from GeoNames (https://www.geonames.org), licensed under Creative Commons Attribution 4.0 (CC BY 4.0).');
+    yield const LicenseEntryWithLineBreaks(['Planet positions (NASA/JPL DE421)'], 'Planetary and lunar positions computed from the JPL Development Ephemeris DE421 (Folkner, Williams and Boggs, 2009), a public-domain work of NASA/JPL. No endorsement by NASA or JPL is implied.');
+  });
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
     unawaited(CrashLogStore.recordFlutter(details));

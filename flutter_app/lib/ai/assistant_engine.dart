@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:inkstone_engine/inkstone_engine.dart' as eng;
 
 import '../data/bazi_reading.dart';
+import '../data/natal_data.dart';
 import '../data/content_repo.dart' show AppContent;
 import '../data/current_home.dart';
 import '../data/house_records.dart';
@@ -28,6 +29,7 @@ class AssistantInputs {
     this.tarot,
     this.rng,
     this.baziTexts,
+    this.natal,
   });
   final List<KuaPerson> people;
   final CurrentHome home;
@@ -37,6 +39,7 @@ class AssistantInputs {
   final TarotCatalog? tarot;
   final Random? rng;
   final BaziTexts? baziTexts;
+  final NatalData? natal;
 }
 
 /// What the app worked out before the model was asked, and where it came from.

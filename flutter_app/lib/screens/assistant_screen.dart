@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:inkstone/data/bazi_reading.dart';
+import 'package:inkstone/data/natal_data.dart';
 import 'package:inkstone_engine/inkstone_engine.dart' show Gender;
 import 'package:inkstone/data/notifications.dart';
 import 'package:inkstone/ai/assistant_tools.dart';
@@ -254,6 +255,10 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
     try {
       bazi = await BaziTexts.load();
     } catch (_) {}
+    NatalData? natal;
+    try {
+      natal = await NatalData.load();
+    } catch (_) {}
     return AssistantInputs(
       people: household.value,
       home: currentHome.value,
@@ -262,6 +267,7 @@ class _AssistantScreenState extends State<AssistantScreen> with WidgetsBindingOb
       content: content,
       tarot: tarot,
       baziTexts: bazi,
+      natal: natal,
     );
   }
 
