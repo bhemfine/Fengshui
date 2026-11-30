@@ -90,4 +90,8 @@ void main() {
       }
     }
   });
+
+  test('app copy of the BaZi texts matches content/ byte for byte', () {
+    expect(File('assets/content/bazi_readings.json').readAsBytesSync(), File('../content/bazi_readings.json').readAsBytesSync());
+  });
 }

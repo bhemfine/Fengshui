@@ -147,7 +147,10 @@ void main() {
     tester,
   ) async {
     await _open(tester, Routes.bazi);
+    // Below the plain-English reading: scroll to it.
+    await tester.scrollUntilVisible(find.byKey(const Key('bazi-zodiac')), 300, scrollable: find.byType(Scrollable).first);
     expect(find.byKey(const Key('bazi-zodiac')), findsOneWidget);
+    expect(find.byKey(const Key('bazi-reading')), findsOneWidget);
     await _open(tester, Routes.compatibility);
     expect(find.byKey(const Key('compat-zodiac')), findsOneWidget);
     expect(find.textContaining('Six Harmony'), findsWidgets);

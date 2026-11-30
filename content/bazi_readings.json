@@ -1,0 +1,176 @@
+{
+  "_note": "Plain-English BaZi texts. Drafted with Claude (claude-opus-5-5) at build time on 30 Nov 2026 from standard Four Pillars imagery; no user data was sent. Needs a practitioner review before launch. Entertainment and reflection only.",
+  "day_masters": {
+    "Jia": {
+      "image": "a tall tree",
+      "element": "Yang Wood",
+      "nature": "Jia people tend to grow straight up towards a goal. You are often principled, steady and protective, and others lean on you the way they shelter under a big tree. You like things done properly and can be slow to bend once your mind is set.",
+      "strengths": "Integrity, patience, a long view, and the stamina to keep going when others stop.",
+      "watch": "Stubbornness, and taking on too much because you feel responsible for everyone. A tree that never bends can snap in a storm.",
+      "work": "Roles that build something over years: teaching, planning, management, engineering, healthcare or running your own steady business.",
+      "people": "Loyal and protective with family. You show care through reliability more than words; saying it out loud now and then helps."
+    },
+    "Yi": {
+      "image": "flowers and climbing vines",
+      "element": "Yin Wood",
+      "nature": "Yi people are flexible and resourceful, like a vine that finds a way round any wall. You read people well, adapt quickly and often get your way through charm and persistence rather than force.",
+      "strengths": "Adaptability, diplomacy, a feel for beauty and networks, and quiet persistence.",
+      "watch": "Leaning on others too much, or bending so far to please that your own wishes get lost.",
+      "work": "Work with people and taste: design, sales, counselling, hospitality, marketing, or anything that grows through relationships.",
+      "people": "Warm and attentive, and you notice small things. Make sure you are choosing people who support you as much as you support them."
+    },
+    "Bing": {
+      "image": "the sun",
+      "element": "Yang Fire",
+      "nature": "Bing people shine. You are usually generous, open and optimistic, and you light up a room without trying. You like to be seen and you give your warmth freely, sometimes to everyone at once.",
+      "strengths": "Enthusiasm, generosity, leadership by example, and a gift for lifting other people's mood.",
+      "watch": "Burning out, promising more than you can deliver, and finding routine or detail dull.",
+      "work": "Visible roles: leading teams, teaching, media, performance, public service, sales and anything that needs energy and presence.",
+      "people": "Affectionate and fun. Partners may want more of your one-to-one attention than your sunny, everyone-is-welcome style gives them."
+    },
+    "Ding": {
+      "image": "a candle or lamp",
+      "element": "Yin Fire",
+      "nature": "Ding people are a steady, focused light. You are often thoughtful, perceptive and caring, and you notice what others miss. Your warmth is quieter than the sun's but it reaches people closely and lasts.",
+      "strengths": "Insight, kindness, concentration, and the ability to guide people one at a time.",
+      "watch": "Worry and over-thinking, and letting your mood flicker with the people around you.",
+      "work": "Work that needs care and insight: research, writing, healing professions, design, counselling, specialist or technical roles.",
+      "people": "Devoted and intuitive. Tell people what you need instead of hoping they will guess."
+    },
+    "Wu": {
+      "image": "a mountain",
+      "element": "Yang Earth",
+      "nature": "Wu people are solid and dependable. You tend to be calm, practical and trustworthy, and people feel safe around you. You prefer proven ways and move at your own pace; once you commit, you rarely let anyone down.",
+      "strengths": "Reliability, patience, good judgement under pressure, and keeping promises.",
+      "watch": "Inflexibility, holding things in until they come out at once, and being slow to try something new.",
+      "work": "Roles that need trust and steadiness: property, finance, administration, construction, law, operations and long-term projects.",
+      "people": "Loyal and protective. Let others see your feelings sometimes; a mountain can seem distant even when it cares."
+    },
+    "Ji": {
+      "image": "garden soil",
+      "element": "Yin Earth",
+      "nature": "Ji people nurture. Like fertile soil you help things and people grow, often behind the scenes. You are usually practical, modest, good with detail and quietly clever at making the most of what you have.",
+      "strengths": "Care, resourcefulness, attention to detail, and making people feel looked after.",
+      "watch": "Worrying, over-giving, and underselling yourself while others take the credit.",
+      "work": "Supporting and growing things: HR, education, healthcare, food, planning, coordination, small business and service roles.",
+      "people": "Thoughtful and generous. Keep some energy for yourself, and accept help when it is offered."
+    },
+    "Geng": {
+      "image": "raw metal, a sword or an axe",
+      "element": "Yang Metal",
+      "nature": "Geng people are direct and decisive. You tend to be brave, fair and action-minded, and you would rather cut through a problem than talk around it. You respect strength and honesty and give both.",
+      "strengths": "Courage, decisiveness, a sense of justice, and loyalty to your own.",
+      "watch": "Bluntness, impatience, and treating every disagreement as a contest.",
+      "work": "Roles that need decisions and nerve: enforcement, engineering, surgery, operations, sport, the military, entrepreneurship.",
+      "people": "Loyal and straightforward. A softer word now and then lands better than the hard truth said at once."
+    },
+    "Xin": {
+      "image": "fine jewellery",
+      "element": "Yin Metal",
+      "nature": "Xin people are refined. Like a polished gem you notice quality and detail, and you care how things look and how you are seen. You are often sharp, elegant and sensitive under a composed surface.",
+      "strengths": "Taste, precision, quick thinking, and high standards for yourself and your work.",
+      "watch": "Perfectionism, taking criticism to heart, and pride that makes it hard to ask for help.",
+      "work": "Work where quality shows: design, finance, law, technology, beauty, jewellery, consulting and specialist crafts.",
+      "people": "Caring but selective. Let people see that you need reassurance too; you do not have to be perfect to be loved."
+    },
+    "Ren": {
+      "image": "the ocean or a great river",
+      "element": "Yang Water",
+      "nature": "Ren people are big-hearted and restless, like a river that has to keep moving. You tend to be clever, adventurous and good at seeing the whole picture, and you dislike being boxed in.",
+      "strengths": "Intelligence, vision, adaptability, and the energy to start big things.",
+      "watch": "Restlessness, scattering your energy, and drifting from plans when they get dull.",
+      "work": "Work with movement and scope: trade, logistics, travel, strategy, media, technology and anything international.",
+      "people": "Generous and fun, though you need freedom. Make clear to the people you love that freedom is not distance."
+    },
+    "Gui": {
+      "image": "rain and morning dew",
+      "element": "Yin Water",
+      "nature": "Gui people are gentle, intuitive and imaginative. Like rain you work quietly and reach everywhere, and you often understand people and situations without being told. You can be private and deeper than you look.",
+      "strengths": "Intuition, imagination, patience, and a gift for research, ideas and quiet influence.",
+      "watch": "Over-thinking, moods, and keeping things to yourself until they weigh too much.",
+      "work": "Thoughtful work: research, writing, the arts, psychology, analysis, healing and advisory roles.",
+      "people": "Sensitive and caring. Say what you feel early; people cannot read the weather inside you."
+    }
+  },
+  "strength": {
+    "strong": {
+      "label": "a strong Day Master",
+      "text": "Your chart has plenty of your own element and its support. Strong Day Masters usually have drive and resilience, and do best when that energy has somewhere to go.",
+      "advice": "Use your energy: output, effort and taking charge. The elements that drain or channel you (listed as favourable) bring balance."
+    },
+    "balanced": {
+      "label": "a balanced Day Master",
+      "text": "Your own element is neither crowded nor short. Balanced charts tend to adapt well; the year and the people around you matter more than a single remedy.",
+      "advice": "Top up the element your chart has least of, and keep a steady routine."
+    },
+    "weak": {
+      "label": "a gentler Day Master",
+      "text": "Your own element has less support in the chart. That often means sensitivity and good teamwork, and doing best with backing from people, learning and rest.",
+      "advice": "Support yourself: good mentors, study, rest and teamwork. The elements that feed you (listed as favourable) bring balance."
+    }
+  },
+  "elements": {
+    "wood": {
+      "many": "Lots of Wood: growth, ideas and planning come easily; watch for starting more than you finish.",
+      "missing": "Little Wood: new beginnings and flexibility may take more effort. Plants, green and time outdoors are the usual helpers."
+    },
+    "fire": {
+      "many": "Lots of Fire: warmth, drive and visibility; watch for impatience and burnout.",
+      "missing": "Little Fire: you may hold back from the spotlight. Sunlight, warm colours and people who energise you help."
+    },
+    "earth": {
+      "many": "Lots of Earth: steadiness and practicality; watch for getting stuck or worrying.",
+      "missing": "Little Earth: routines and grounding may not come naturally. Regular habits, saving and stable places help."
+    },
+    "metal": {
+      "many": "Lots of Metal: clarity, standards and decisiveness; watch for being hard on yourself or others.",
+      "missing": "Little Metal: structure and saying no may be harder. Lists, boundaries and tidy spaces help."
+    },
+    "water": {
+      "many": "Lots of Water: thinking, feeling and imagination run deep; watch for drifting or worry.",
+      "missing": "Little Water: rest and reflection may be squeezed out. Quiet time, learning and being near water help."
+    }
+  },
+  "ten_gods": {
+    "friend": {
+      "theme": "peers and independence",
+      "decade": "A phase that brings friends, peers and competitors to the fore. Good for teamwork and self-reliance; share credit and keep money arrangements clear."
+    },
+    "robWealth": {
+      "theme": "competition and bold moves",
+      "decade": "Energy for bold moves and networking, with more competition. Be careful lending money or going into partnership without clear terms."
+    },
+    "eatingGod": {
+      "theme": "creativity and enjoyment",
+      "decade": "A phase for creativity, skills and enjoying life. Ideas and talents can turn into income; health and appetite need balance."
+    },
+    "hurtingOfficer": {
+      "theme": "expression and change",
+      "decade": "Strong self-expression, new ideas and impatience with rules. Great for creative or entrepreneurial change; mind your words with bosses and authorities."
+    },
+    "indirectWealth": {
+      "theme": "opportunity and deals",
+      "decade": "Opportunities, side income and a busy social life. Good for business and investment with care; avoid risky bets."
+    },
+    "directWealth": {
+      "theme": "steady income and responsibility",
+      "decade": "Steady effort turns into steady money and assets. Good for saving, property and family responsibilities."
+    },
+    "sevenKillings": {
+      "theme": "pressure and courage",
+      "decade": "Challenges and pressure that build strength and authority. Good for bold careers and leadership; look after your health and avoid conflict for its own sake."
+    },
+    "directOfficer": {
+      "theme": "status and structure",
+      "decade": "Recognition, promotion and a more structured life. Good for careers in organisations, marriage and reputation; play by the rules."
+    },
+    "indirectResource": {
+      "theme": "unusual learning and intuition",
+      "decade": "Interest in unusual subjects, spirituality and specialist skills. Good for study and inner work; watch for isolation or overthinking."
+    },
+    "directResource": {
+      "theme": "support and learning",
+      "decade": "Support from mentors, family and qualifications. Good for study, recovery and being looked after; do not let comfort stop you from acting."
+    }
+  }
+}

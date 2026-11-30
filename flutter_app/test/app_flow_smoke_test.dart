@@ -161,6 +161,7 @@ void main() {
     expect(find.textContaining('palm'), findsWidgets);
 
     await _go(tester, Routes.bazi);
+    await _see(tester, find.byKey(const Key('bazi-zodiac')));
     expect(find.byKey(const Key('bazi-zodiac')), findsOneWidget);
 
     await _go(tester, Routes.compatibility);
