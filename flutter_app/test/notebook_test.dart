@@ -191,6 +191,39 @@ void main() {
     });
   });
 
+  group('fading', () {
+    test('tarot draws fade after 3 days and at most 10 are kept; goals after 6 months; pinned and your own never', () async {
+      final store = FakeAssistantStore();
+      var now = DateTime(2026, 12, 1, 9);
+      final book = Notebook(store, now: () => now);
+      Future<void> add(NotebookSection s, String t, DateTime at, {bool pinned = false, String source = 'auto'}) =>
+          store.insertNote(section: s, subject: '', text: t, pinned: pinned, source: source, at: at);
+      await add(NotebookSection.readings, 'Tarot one card about work: The Star', now.subtract(const Duration(days: 4)));
+      await add(NotebookSection.readings, 'Tarot pinned: The Sun', now.subtract(const Duration(days: 30)), pinned: true);
+      await add(NotebookSection.readings, 'Tarot I typed: The Moon', now.subtract(const Duration(days: 30)), source: 'you');
+      for (var i = 0; i < 12; i++) {
+        await add(NotebookSection.readings, 'Tarot draw number $i about love', now.subtract(Duration(hours: i)));
+      }
+      await add(NotebookSection.goals, 'Wants to move to Punggol', now.subtract(const Duration(days: 200)));
+      await add(NotebookSection.goals, 'Wants a calmer year', now.subtract(const Duration(days: 20)));
+      await add(NotebookSection.people, 'Mei Ling is the user\'s mother', now.subtract(const Duration(days: 900)));
+      final gone = await book.expire();
+      final left = await store.listNotes();
+      final readings = left.where((e) => e.section == NotebookSection.readings).toList();
+      expect(readings.where((e) => !e.pinned && !e.byUser).length, 10);
+      expect(readings.any((e) => e.text.contains('The Star')), isFalse, reason: 'older than 3 days');
+      expect(readings.any((e) => e.text.contains('The Sun')), isTrue, reason: 'pinned');
+      expect(readings.any((e) => e.text.contains('The Moon')), isTrue, reason: 'the user wrote it');
+      expect(left.any((e) => e.text.contains('Punggol')), isFalse);
+      expect(left.any((e) => e.text.contains('calmer')), isTrue);
+      expect(left.any((e) => e.text.contains('Mei Ling')), isTrue, reason: 'people are kept');
+      expect(gone, 4);
+      // Faded draws are never sent with a question.
+      now = now.add(const Duration(days: 4));
+      expect(await book.render('tarot love'), isNot(contains('draw number')));
+    });
+  });
+
   group('size limits', () {
     test('each section is capped, dropping the oldest of the assistant\'s own notes first', () async {
       final store = FakeAssistantStore();

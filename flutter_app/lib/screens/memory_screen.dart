@@ -467,7 +467,13 @@ class _MemoryScreenState extends State<MemoryScreen> {
               Padding(
                 key: Key('section-${s.name}'),
                 padding: const EdgeInsets.only(top: 12, bottom: 4),
-                child: Text(s.label, style: InkText.section),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.label, style: InkText.section),
+                    Text(s.retentionLabel, key: Key('retention-${s.name}'), style: InkText.caption),
+                  ],
+                ),
               ),
               for (final m in items.where((e) => e.section == s)) _entry(m),
             ],

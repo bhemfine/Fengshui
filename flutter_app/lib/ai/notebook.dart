@@ -18,6 +18,24 @@ enum NotebookSection {
   final String label;
   final String hint;
 
+  /// How long an assistant-written note lasts without being updated. Pinned
+  /// notes and the user's own notes never fade. Null: kept until deleted.
+  Duration? get retention => switch (this) {
+    readings => const Duration(days: 3),
+    goals => const Duration(days: 180),
+    _ => null,
+  };
+
+  /// Most assistant-written notes kept in this section (newest first).
+  int? get maxKept => this == readings ? 10 : null;
+
+  /// Shown under the section heading in What I remember.
+  String get retentionLabel => switch (this) {
+    readings => 'Tarot draws fade after 3 days. Pin one to keep it.',
+    goals => 'Fades after 6 months without mention. Pin to keep.',
+    _ => 'Kept until you change or delete it.',
+  };
+
   static NotebookSection? parse(String? raw) {
     final s = (raw ?? '').toLowerCase().trim();
     if (s.isEmpty) return null;
@@ -352,6 +370,7 @@ class Notebook {
       cache = await store.listNotes();
     }
     removed += await enforceBounds();
+    removed += await expire();
     return NotebookChange(added: added, updated: updated, removed: removed, skipped: skipped);
   }
 
@@ -395,9 +414,37 @@ class Notebook {
     return removed;
   }
 
+  /// Drops what has faded: assistant-written notes past their section's
+  /// [NotebookSection.retention], and readings beyond [NotebookSection.maxKept].
+  /// Pinned and user-written notes are never touched. Returns how many went.
+  Future<int> expire() async {
+    var removed = 0;
+    try {
+      final now = _now();
+      final all = await store.listNotes(); // newest-touched first
+      final kept = <NotebookSection, int>{};
+      for (final e in all) {
+        if (e.pinned || e.byUser) continue;
+        final r = e.section.retention;
+        final max = e.section.maxKept;
+        final tooOld = r != null && now.difference(e.updatedAt) > r;
+        final n = kept[e.section] = (kept[e.section] ?? 0) + 1;
+        if (tooOld || (max != null && n > max)) {
+          await store.deleteNote(e.id);
+          removed++;
+        }
+      }
+    } catch (_) {
+      // Fading is housekeeping; it never stops an answer.
+    }
+    return removed;
+  }
+
   /// The notebook as text for the model: whole if it fits, otherwise the parts
   /// that look relevant to [query] plus the summary. Empty if there is nothing.
+  /// Faded notes are cleared first, so old tarot draws are never sent.
   Future<String> render(String query, {int budget = NotebookLimits.injectBudget, bool withIds = false}) async {
+    await expire();
     return renderNotebook(await store.listNotes(), await summary(), query, budget: budget, withIds: withIds, now: _now());
   }
 
