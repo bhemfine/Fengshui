@@ -1,0 +1,155 @@
+{
+  "_note": "Reading the cards together: suit and element balance, Major Arcana share, reversals, repeated numbers, court cards and classic pairs. Written for SG Oracle Fate at build time (30 Nov 2026) from common tarot practice; ideas informed by the MIT-licensed tarot-skill project's approach. Needs a practitioner review.",
+  "suits": {
+    "wands": {
+      "element": "Fire",
+      "many": "Wands lead this reading: energy, ambition and getting things started. The cards ask you to act, not just plan.",
+      "missing": "No Wands: drive or enthusiasm may be the missing piece. Ask what would make you want to start."
+    },
+    "cups": {
+      "element": "Water",
+      "many": "Cups lead this reading: feelings, relationships and what your heart wants. The answer is more emotional than practical.",
+      "missing": "No Cups: feelings may be left out of the picture. Ask how you, or the other person, really feel."
+    },
+    "swords": {
+      "element": "Air",
+      "many": "Swords lead this reading: thoughts, decisions, words and conflict. Clear thinking and honest conversation matter most.",
+      "missing": "No Swords: a clear decision or a frank talk may be the step being avoided."
+    },
+    "pentacles": {
+      "element": "Earth",
+      "many": "Pentacles lead this reading: money, work, home and the body. Look at the practical, concrete side first.",
+      "missing": "No Pentacles: practical matters such as money, time or health may need a look."
+    }
+  },
+  "major": {
+    "high": "More than half the cards are Major Arcana: this is a bigger turning point than it may feel, with forces larger than one decision.",
+    "mid": "A mix of Major and Minor Arcana: some of this is bigger than you, and some is fully in your hands.",
+    "low": "Mostly Minor Arcana: this is about everyday choices. What you do this week matters more than fate."
+  },
+  "reversed": {
+    "most": "Most cards are reversed: energy is blocked, delayed or turned inward. Slow down and deal with what is in the way before pushing ahead.",
+    "none": "No reversed cards: the energy is flowing openly. A good time to act on what the cards show."
+  },
+  "numbers": {
+    "1": "Repeated Aces: new beginnings. Something is ready to start.",
+    "2": "Repeated Twos: choices and partnerships. A balance has to be found between two things.",
+    "3": "Repeated Threes: growth and teamwork. Plans start to show results with others' help.",
+    "4": "Repeated Fours: stability, rest and structure. A time to consolidate, not rush.",
+    "5": "Repeated Fives: friction and change. Some discomfort is part of moving forward.",
+    "6": "Repeated Sixes: harmony, giving and recovery. Things settle after a difficult patch.",
+    "7": "Repeated Sevens: reflection and testing. Hold your ground and check what you really believe.",
+    "8": "Repeated Eights: movement and effort. Things speed up; keep your energy focused.",
+    "9": "Repeated Nines: nearly there. A cycle is close to complete.",
+    "10": "Repeated Tens: an ending that makes room for a new start.",
+    "11": "Several Pages: news, messages and learning. Stay curious.",
+    "12": "Several Knights: fast movement and strong opinions. Act, but not on impulse.",
+    "13": "Several Queens: care, maturity and emotional wisdom, often from women in your life.",
+    "14": "Several Kings: authority and responsibility. Someone needs to take the lead, possibly you."
+  },
+  "courts": "Several court cards: other people play a big part in this. Think about who each one might be.",
+  "pairs": [
+    [
+      "the-lovers",
+      "two-of-cups",
+      "A strong sign of a real, two-way connection."
+    ],
+    [
+      "the-tower",
+      "the-star",
+      "A shake-up followed by hope: what breaks makes room for healing."
+    ],
+    [
+      "death",
+      "the-fool",
+      "An ending opens a genuinely fresh start."
+    ],
+    [
+      "the-sun",
+      "the-world",
+      "Success and completion: a very positive pairing."
+    ],
+    [
+      "the-devil",
+      "the-lovers",
+      "Attraction mixed with attachment: check whether this is choice or habit."
+    ],
+    [
+      "the-moon",
+      "the-high-priestess",
+      "Trust your intuition, but check the facts before acting."
+    ],
+    [
+      "three-of-swords",
+      "the-star",
+      "Heartache that can heal with time and care."
+    ],
+    [
+      "ten-of-pentacles",
+      "four-of-wands",
+      "Home, family and lasting security; good for a move or a celebration."
+    ],
+    [
+      "the-emperor",
+      "the-empress",
+      "Structure and care together: a strong partnership or parenting energy."
+    ],
+    [
+      "wheel-of-fortune",
+      "the-chariot",
+      "Luck is turning; seize the momentum with clear direction."
+    ],
+    [
+      "eight-of-cups",
+      "the-hermit",
+      "Walking away to find yourself: a time to step back on purpose."
+    ],
+    [
+      "five-of-pentacles",
+      "six-of-pentacles",
+      "Help is available; you only need to ask or accept it."
+    ],
+    [
+      "the-tower",
+      "ten-of-swords",
+      "A hard ending that is truly over; the only way now is up."
+    ],
+    [
+      "ace-of-pentacles",
+      "the-magician",
+      "A real practical opportunity you have the skills to use."
+    ],
+    [
+      "judgement",
+      "the-world",
+      "A calling answered: a chapter closes on a high note."
+    ],
+    [
+      "two-of-swords",
+      "the-high-priestess",
+      "A decision you are avoiding; your inner sense already knows."
+    ],
+    [
+      "nine-of-cups",
+      "ten-of-cups",
+      "Wishes and happiness at home: one of the warmest pairs."
+    ],
+    [
+      "the-hanged-man",
+      "four-of-swords",
+      "Rest and waiting are the right move for now."
+    ],
+    [
+      "seven-of-cups",
+      "the-moon",
+      "Too many options or illusions: write down what is real."
+    ],
+    [
+      "three-of-cups",
+      "ten-of-cups",
+      "Celebration with family and friends."
+    ]
+  ],
+  "progression": "{a} then {b}: the same suit moving forward in number, a story that is developing step by step.",
+  "action_note": "Choose one small, concrete step you can take this week; the cards show the current energy, and your choices can change where it goes."
+}

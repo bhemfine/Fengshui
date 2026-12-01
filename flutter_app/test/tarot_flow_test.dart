@@ -18,6 +18,7 @@ TarotCatalog _catalog() => TarotCatalog.parse(
   readings: _j('assets/content/tarot/readings.json'),
   classifier: _j('assets/content/tarot/classifier.json'),
   spreads: _j('assets/content/tarot/spreads.json'),
+  relations: _j('assets/content/tarot/relations.json'),
 );
 
 Widget _app(TarotCatalog cat) {
@@ -159,6 +160,30 @@ void main() {
     expect(find.textContaining('What should I focus on?'), findsWidgets);
     expect(find.text('Shuffle again'), findsOneWidget);
   });
+
+  for (final size in const [Size(360, 740), Size(412, 915)]) {
+    testWidgets('Celtic Cross: 12 cards fan out, 10 picks, two rows and the cards-together notes at ${size.width.toInt()}', (tester) async {
+      await open(tester, size: size);
+      await tester.ensureVisible(find.text('Celtic Cross'));
+      await tester.tap(find.text('Celtic Cross'));
+      await tester.pump();
+      await tester.tap(find.text('Shuffle'));
+      await tester.pump();
+      await _pumpThroughShuffle(tester);
+      expect(find.text('Pick 10 cards'), findsOneWidget);
+      expect(find.byKey(const Key('tarot-pick-11')), findsOneWidget);
+      for (final i in [0, 2, 4, 6, 8, 10, 11, 1, 3, 5]) {
+        await _pick(tester, i);
+      }
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('tarot-reading-sheet')), findsOneWidget);
+      final rows = find.descendant(of: find.byKey(const Key('tarot-revealed-row')), matching: find.byType(Row));
+      expect(rows, findsNWidgets(2));
+      await tester.scrollUntilVisible(find.byKey(const Key('tarot-together-notes')), 300, scrollable: find.byType(Scrollable).last);
+      expect(find.text('Reading the cards together'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('a failed or missing deck re-enables Shuffle', (tester) async {
     await open(tester, size: const Size(412, 915));

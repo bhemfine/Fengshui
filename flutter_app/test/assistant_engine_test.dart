@@ -33,6 +33,7 @@ void main() {
       readings: _j('assets/content/tarot/readings.json'),
       classifier: _j('assets/content/tarot/classifier.json'),
       spreads: _j('assets/content/tarot/spreads.json'),
+      relations: _j('assets/content/tarot/relations.json'),
     );
   });
 

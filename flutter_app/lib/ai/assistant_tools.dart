@@ -137,7 +137,11 @@ const assistantTools = <AiTool>[
     description: 'Draw tarot cards with the app\'s own shuffle and get the written reading. Only when the user asks for a tarot draw.',
     parameters: {
       'type': 'object',
-      'properties': {'question': {'type': 'string'}, 'cards': {'type': 'integer', 'enum': [1, 3]}},
+      'properties': {'question': {'type': 'string'}, 'cards': {
+          'type': 'integer',
+          'enum': [1, 3, 5, 10],
+          'description': '1 single card, 3 past-present-future, 5 five-card cross, 10 Celtic Cross (only when the user asks for it or a deep reading).',
+        }},
       'required': ['question'],
     },
   ),
@@ -335,7 +339,7 @@ String runAssistantTool(AiToolCall call, AssistantInputs i, ToolRun run) {
       case 'draw_tarot':
         final t = i.tarot;
         if (t == null) return 'The tarot deck is not loaded on this phone right now.';
-        final d = tarotDraw(t, '${a['question'] ?? ''}', three: (a['cards'] as num?)?.toInt() == 3, rng: i.rng, now: i.now);
+        final d = tarotDraw(t, '${a['question'] ?? ''}', cards: (a['cards'] as num?)?.toInt() ?? 1, rng: i.rng, now: i.now);
         run.source('Tarot draw');
         run.readings.add(d.record);
         run.cards.addAll(d.cards);

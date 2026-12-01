@@ -57,6 +57,95 @@
           "intro": "This card shows a likely direction, not a fixed result."
         }
       ]
+    },
+    {
+      "id": "five_card",
+      "name": "Five-card cross",
+      "blurb": "Five cards for a decision or a stuck situation: what is happening, what is in the way, what lies underneath, what helps, and where it may lead.",
+      "positions": [
+        {
+          "id": "present",
+          "label": "Now",
+          "intro": "This card shows the heart of the situation as it stands."
+        },
+        {
+          "id": "challenge",
+          "label": "In the way",
+          "intro": "This card names what is blocking or complicating things."
+        },
+        {
+          "id": "root",
+          "label": "Underneath",
+          "intro": "This card shows what lies beneath the situation, often from the past."
+        },
+        {
+          "id": "advice",
+          "label": "What helps",
+          "intro": "This card points to the attitude or step most likely to help."
+        },
+        {
+          "id": "outcome",
+          "label": "Where it may lead",
+          "intro": "This card shows a likely direction if you follow the advice, not a fixed result."
+        }
+      ]
+    },
+    {
+      "id": "celtic_cross",
+      "name": "Celtic Cross",
+      "blurb": "The classic ten-card spread for a complex situation: the core, the crossing force, roots, past and future, yourself, the people around you, hopes and fears, and the likely outcome.",
+      "positions": [
+        {
+          "id": "present",
+          "label": "The heart of it",
+          "intro": "This card is the core of the situation."
+        },
+        {
+          "id": "cross",
+          "label": "What crosses you",
+          "intro": "This card is the force working against or across the situation."
+        },
+        {
+          "id": "foundation",
+          "label": "Roots",
+          "intro": "This card shows the foundation underneath, often older than you think."
+        },
+        {
+          "id": "recent_past",
+          "label": "Just behind you",
+          "intro": "This card shows what is passing out of the picture."
+        },
+        {
+          "id": "crown",
+          "label": "Best you can hope for",
+          "intro": "This card shows the best result within reach, or what you are aiming at."
+        },
+        {
+          "id": "near_future",
+          "label": "Coming soon",
+          "intro": "This card shows what is likely to arrive in the next few weeks."
+        },
+        {
+          "id": "self",
+          "label": "You",
+          "intro": "This card shows how you are approaching things."
+        },
+        {
+          "id": "environment",
+          "label": "People around you",
+          "intro": "This card shows the influence of family, friends, work or home."
+        },
+        {
+          "id": "hopes_fears",
+          "label": "Hopes and fears",
+          "intro": "This card shows what you hope for, or quietly fear; often both at once."
+        },
+        {
+          "id": "outcome",
+          "label": "Likely outcome",
+          "intro": "This card shows where things are heading if nothing changes. You can still change it."
+        }
+      ]
     }
   ],
   "openers": {

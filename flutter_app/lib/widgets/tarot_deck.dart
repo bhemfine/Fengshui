@@ -87,7 +87,8 @@ class TarotDeckController extends ChangeNotifier {
   }
 }
 
-/// Seven backs: shuffle orbit → arc → tap until the prepared spread is filled.
+/// A fan of backs (seven, or more for big spreads): shuffle orbit → arc →
+/// tap until the prepared spread is filled.
 class TarotDeck extends StatefulWidget {
   const TarotDeck({
     super.key,
@@ -95,7 +96,11 @@ class TarotDeck extends StatefulWidget {
     this.onRevealed,
     this.onPhaseChanged,
     this.height = 280,
+    this.cardCount = 7,
   });
+
+  /// How many backs to fan out; at least the number of cards to pick.
+  final int cardCount;
 
   final TarotDeckController? controller;
   final ValueChanged<List<TarotDrawn>>? onRevealed;
@@ -111,7 +116,7 @@ class TarotDeck extends StatefulWidget {
 }
 
 class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
-  static const _n = 7;
+  int get _n => max(widget.cardCount, max(3, _pending.length));
   late final AnimationController _orbit = AnimationController(
     vsync: this,
     duration: Motion.tarotShuffle,
@@ -350,9 +355,23 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
   }
 
   (Offset, double) _arc(int i) {
-    final o = i - 3;
-    return (Offset(o * 44.0, o.abs() * 8.0), o * 7 * pi / 180);
+    final n = _n;
+    if (n <= 7) {
+      final o = i - (n - 1) / 2;
+      final step = min(44.0, 264.0 / (n - 1));
+      return (Offset(o * step, o.abs() * 48 / (n - 1)), o * (42 / (n - 1)) * pi / 180);
+    }
+    // Big spreads: two fans, one above the other, so each card keeps a wide
+    // strip to tap.
+    final perRow = (n / 2).ceil();
+    final row = i ~/ perRow;
+    final o = i % perRow - (perRow - 1) / 2;
+    final k = _bigScale;
+    return (Offset(o * 44 * k, (row == 0 ? -64 : 64) * k + o.abs() * 6 * k), o * 5 * pi / 180);
   }
+
+  /// Cards shrink a little in the two-fan layout to fit the deck height.
+  double get _bigScale => _n <= 7 ? 1.0 : min(1.0, (widget.height - 8) / 256);
 
   @override
   Widget build(BuildContext context) {
@@ -476,7 +495,7 @@ class _TarotDeckState extends State<TarotDeck> with TickerProviderStateMixin {
       child: Transform.rotate(
         angle: rot,
         child: Transform.scale(
-          scale: scale,
+          scale: scale * _bigScale,
           child: AnimatedOpacity(
             opacity: opacity,
             duration: Duration(milliseconds: rm ? 200 : 500),

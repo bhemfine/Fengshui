@@ -279,6 +279,7 @@ class _TarotScreenState extends State<TarotScreen> {
       final reading = TarotComposer(
         cat.spreads,
         disclaimer: cat.disclaimer,
+        relations: cat.relations,
       ).compose(draws: draws, spread: spread, question: q);
       if (!mounted) return;
       setState(() {
@@ -362,6 +363,7 @@ class _TarotScreenState extends State<TarotScreen> {
                                       key: _deckKey,
                                       controller: _deck,
                                       height: h,
+                                      cardCount: (_dealSpread ?? _spread).size > 5 ? 12 : 7,
                                       onPhaseChanged: _onDeckPhase,
                                       onRevealed: _onRevealed,
                                     );
@@ -590,9 +592,12 @@ class TarotRevealedCards extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, box) {
         final n = passages.length;
-        final gap = 10.0;
-        final maxH = box.maxHeight;
-        final maxW = (box.maxWidth - gap * (n - 1)) / n;
+        // Up to five cards in one row; bigger spreads take two rows.
+        final perRow = n <= 5 ? n : (n / 2).ceil();
+        final rows = (n / perRow).ceil();
+        final gap = n > 5 ? 6.0 : 10.0;
+        final maxH = (box.maxHeight - gap * (rows - 1)) / rows;
+        final maxW = (box.maxWidth - gap * (perRow - 1)) / perRow;
         // 2:3 card. Fit both axes, leave a little for the label.
         var h = maxH - 36;
         var w = h * 2 / 3;
@@ -600,23 +605,36 @@ class TarotRevealedCards extends StatelessWidget {
           w = maxW;
           h = w * 3 / 2;
         }
-        if (h < 80) {
+        if (h < 80 && rows == 1) {
           h = maxH.clamp(60, 80);
           w = h * 2 / 3;
         }
-        return Center(
-          child: Row(
-            key: const Key('tarot-revealed-row'),
+        Widget row(int from) {
+          final to = min(n, from + perRow);
+          return Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              for (var i = 0; i < n; i++) ...[
-                if (i > 0) SizedBox(width: gap),
+              for (var i = from; i < to; i++) ...[
+                if (i > from) SizedBox(width: gap),
                 _RevealedCard(
                   passage: passages[i],
                   width: w,
                   height: h,
                   onTap: () => onTap(passages[i]),
                 ),
+              ],
+            ],
+          );
+        }
+
+        return Center(
+          child: Column(
+            key: const Key('tarot-revealed-row'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var r = 0; r < rows; r++) ...[
+                if (r > 0) SizedBox(height: gap),
+                row(r * perRow),
               ],
             ],
           ),
@@ -802,6 +820,30 @@ class TarotReadingBody extends StatelessWidget {
             child: Text(
               reading.timing!,
               style: InkText.body(size: 17, height: 1.5),
+            ),
+          ),
+        if (reading.together.isNotEmpty)
+          InkstoneCard(
+            key: const Key('tarot-together-notes'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Reading the cards together', style: InkText.display(size: 22)),
+                const SizedBox(height: 6),
+                for (final t in reading.together)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ExcludeSemantics(child: Text('•  ', style: InkText.body(size: 17, height: 1.5))),
+                        Expanded(child: Text(t, style: InkText.body(size: 17, height: 1.5))),
+                      ],
+                    ),
+                  ),
+                if (reading.actionNote.isNotEmpty)
+                  Text(reading.actionNote, style: InkText.body(size: 17, height: 1.5, weight: FontWeight.w600)),
+              ],
             ),
           ),
         InkstoneCard(

@@ -26,7 +26,7 @@ void main() {
   });
 
   test('bundled tarot JSON matches content/ byte for byte', () {
-    for (final f in ['readings', 'classifier', 'spreads']) {
+    for (final f in ['readings', 'classifier', 'spreads', 'relations']) {
       expect(
         File('assets/content/tarot/$f.json').readAsStringSync(),
         File('../content/tarot/$f.json').readAsStringSync(),
