@@ -27,7 +27,7 @@ class TarotReveal extends StatefulWidget {
 class _TarotRevealState extends State<TarotReveal> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: Duration(milliseconds: 700 + 650 * widget.cards.length),
+    duration: Duration(milliseconds: 700 + (widget.cards.length > 3 ? 320 : 650) * widget.cards.length),
   );
   bool _started = false;
 
@@ -68,13 +68,12 @@ class _TarotRevealState extends State<TarotReveal> with SingleTickerProviderStat
         animation: _c,
         builder: (context, _) {
           final shuffling = _c.value < _shuffleEnd;
-          return Row(
-            mainAxisSize: MainAxisSize.min,
+          // Wraps onto more rows for the five-card and Celtic Cross spreads.
+          return Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              for (final (i, (d, pos)) in cards.indexed) ...[
-                if (i > 0) const SizedBox(width: 8),
-                ExcludeSemantics(child: _card(i, d, pos, shuffling)),
-              ],
+              for (final (i, (d, pos)) in cards.indexed) ExcludeSemantics(child: _card(i, d, pos, shuffling)),
             ],
           );
         },

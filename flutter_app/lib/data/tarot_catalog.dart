@@ -57,9 +57,15 @@ class TarotCard {
     required this.yesNoLean,
     required this.upright,
     required this.reversed,
+    this.number = 0,
   });
 
   final String id, name, arcana, suit;
+
+  /// 0-21 for the Major Arcana; 1-14 in each suit (11 Page ... 14 King).
+  final int number;
+  bool get isMajor => arcana == 'major';
+  bool get isCourt => !isMajor && number >= 11;
   final TarotLean yesNoLean;
   final TarotMeanings upright, reversed;
 
@@ -71,6 +77,7 @@ class TarotCard {
         yesNoLean: parseLean('${j['yes_no_lean']}'),
         upright: TarotMeanings.fromJson(j['upright']! as Map<String, Object?>),
         reversed: TarotMeanings.fromJson(j['reversed']! as Map<String, Object?>),
+        number: (j['number'] as num?)?.toInt() ?? 0,
       );
 
   TarotMeanings meanings(bool reversed) => reversed ? this.reversed : upright;
@@ -179,9 +186,13 @@ class TarotCatalog {
     required this.classifier,
     required this.spreads,
     required this.disclaimer,
+    this.relations = const {},
   });
 
   final List<TarotCard> cards;
+
+  /// Texts for reading the cards together (relations.json).
+  final Map<String, Object?> relations;
   final TarotClassifierSpec classifier;
   final TarotSpreadPack spreads;
   final String disclaimer;
@@ -199,14 +210,15 @@ class TarotCatalog {
   static Future<TarotCatalog> _load() async {
     Future<Map<String, Object?>> j(String f) async =>
         jsonDecode(await rootBundle.loadString('assets/content/tarot/$f.json')) as Map<String, Object?>;
-    final parts = await Future.wait([j('readings'), j('classifier'), j('spreads')]);
-    return parse(readings: parts[0], classifier: parts[1], spreads: parts[2]);
+    final parts = await Future.wait([j('readings'), j('classifier'), j('spreads'), j('relations')]);
+    return parse(readings: parts[0], classifier: parts[1], spreads: parts[2], relations: parts[3]);
   }
 
   static TarotCatalog parse({
     required Map<String, Object?> readings,
     required Map<String, Object?> classifier,
     required Map<String, Object?> spreads,
+    Map<String, Object?> relations = const {},
   }) {
     final cards = [for (final c in (readings['cards'] as List? ?? const [])) TarotCard.fromJson(c as Map<String, Object?>)];
     if (cards.length != 78) {
@@ -221,6 +233,7 @@ class TarotCatalog {
       classifier: TarotClassifierSpec.fromJson(classifier),
       spreads: TarotSpreadPack.fromJson(spreads),
       disclaimer: '${readings['disclaimer']}',
+      relations: relations,
     );
   }
 }

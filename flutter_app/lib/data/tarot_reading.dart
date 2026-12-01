@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'tarot_catalog.dart';
 import 'tarot_classifier.dart';
+import 'tarot_relations.dart';
 
 class TarotDrawn {
   const TarotDrawn({required this.card, required this.reversed});
@@ -60,9 +61,17 @@ class TarotReading {
     this.yesNo,
     this.timing,
     this.yesNoLean,
+    this.together = const [],
+    this.actionNote = '',
   });
 
   final TarotSpread spread;
+
+  /// Reading the cards together (suits, Major Arcana, reversals, pairs...).
+  final List<String> together;
+
+  /// The closing nudge towards one concrete step.
+  final String actionNote;
   final TarotQuestion question;
   final String opener, summary, disclaimer;
   final List<TarotPassage> passages;
@@ -71,9 +80,10 @@ class TarotReading {
 }
 
 class TarotComposer {
-  const TarotComposer(this.pack, {required this.disclaimer});
+  const TarotComposer(this.pack, {required this.disclaimer, this.relations = const {}});
   final TarotSpreadPack pack;
   final String disclaimer;
+  final Map<String, Object?> relations;
 
   TarotReading compose({
     required List<TarotDrawn> draws,
@@ -123,6 +133,8 @@ class TarotComposer {
       yesNo: yesNoText,
       timing: timingText,
       yesNoLean: lean,
+      together: tarotRelations(draws, relations),
+      actionNote: '${relations['action_note'] ?? ''}',
     );
   }
 

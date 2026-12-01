@@ -2294,3 +2294,10 @@ Approved plan in seven phases plus checks. Code and tests: `flutter analyze` 0 e
 - **Today.** "Double hours" is now "Good hours today", with a one-line explanation, Now / Next good, and a tap sheet explaining why each hour is good or not.
 - **Natal chart.** Summary (big three in a sentence each, style, strongest links) and Full details (planets, elements, houses, aspects, glossary, positions).
 - **Build.** `file_picker` was replaced by Flutter's `file_selector` (open a backup) and the share sheet (save a backup), because file_picker 11 no longer compiles with the current Android Gradle Plugin.
+
+## 28. Tarot depth (1 Dec 2026): bigger spreads, reading the cards together, no filler
+
+- **New spreads** (`content/tarot/spreads.json`): Five-card cross (Now, In the way, Underneath, What helps, Where it may lead) and the Celtic Cross (10 positions). For spreads over five cards the deck fans out 12 backs in two rows so each card keeps a wide strip to tap; the reading shows the cards in two rows.
+- **Reading the cards together** (`content/tarot/relations.json`, `lib/data/tarot_relations.dart`), worked out on the phone for 3+ cards: leading suit and its element, missing suits (5+ cards), Major Arcana share, mostly reversed or none reversed, repeated numbers, several court cards, 20 classic pairs (e.g. The Tower with The Star) and a suit moving forward in number. Shown as its own card above "Together", ending with a nudge to pick one concrete step. Texts drafted at build time; marked for practitioner review like the other content.
+- **Ask the Oracle**: `draw_tarot` takes 1, 3, 5 or 10 cards (keyword path: "five", "celtic"); the cards-together notes go to the model with the draw; the prompt asks it to weave them in, avoid filler ("trust your intuition", "stay balanced"...) and end with one concrete step for this week. The chat reveal wraps onto more rows for big spreads.
+- Tests: `test/tarot_relations_test.dart` (rules, pairs valid, 5 and 10 card compose, assistant counts), Celtic Cross flow at 360 and 412 wide.
