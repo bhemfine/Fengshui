@@ -13,13 +13,13 @@ void main() {
 
   test('parses Nominatim results and marks postcode hits approximate', () {
     const body = '[{"lat":"1.3456239","lon":"103.9535846","type":"postcode","addresstype":"postcode",'
-        '"display_name":"520123, Example, East Region, Singapore"},'
+        '"display_name":"520123, Example Town, East Region, Singapore"},'
         '{"lat":"1.3458","lon":"103.9489","type":"apartments","addresstype":"building",'
-        '"display_name":"123, Example Street, Singapore"}]';
+        '"display_name":"123, Example Town Street 11, Singapore"}]';
     final hits = parseNominatim(body);
     expect(hits.length, 2);
     expect(hits.first.approximate, isTrue);
-    expect(hits.first.label, '520123, Example, East Region');
+    expect(hits.first.label, '520123, Example Town, East Region');
     expect(hits.last.approximate, isFalse);
     expect(hits.last.lat, closeTo(1.3458, 1e-9));
   });

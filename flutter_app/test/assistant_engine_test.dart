@@ -48,8 +48,9 @@ void main() {
     test('never sends exact birth dates', () {
       final f = buildFactPack('what does next year look like, bazi and home', _inputs());
       expect(f.text, isNot(contains('1990')));
+      expect(f.text, isNot(contains('1992')));
+      expect(f.text, isNot(contains('1 Jan')));
       expect(f.text, isNot(contains('26 Jun')));
-      expect(f.text, isNot(contains('1992-01-01')));
     });
 
     test('year questions run Your Year for the asked year and person', () {
@@ -227,10 +228,10 @@ void main() {
 
     test('the notebook is sent with every question; history is included', () async {
       await Notebook(store).addOrMerge(const NoteDraft(section: NotebookSection.people, subject: 'Sam', text: 'Likes soft colours'));
-      await Notebook(store).setSummary('They are planning a move to Example.');
+      await Notebook(store).setSummary('They are planning a move to Example Town.');
       await session.send(chat, 'first question');
       expect(client.lastSystem, contains('Sam: Likes soft colours'));
-      expect(client.lastSystem, contains('planning a move to Example'));
+      expect(client.lastSystem, contains('planning a move to Example Town'));
       await session.send(chat, 'second question');
       expect(client.lastSystem, contains('Sam: Likes soft colours'));
       expect(client.lastMessages!.map((m) => m.role), ['user', 'assistant', 'user']);

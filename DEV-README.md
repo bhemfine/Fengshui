@@ -26,7 +26,7 @@ GitHub web upload takes max 100 files and 25 MB per file per upload, and keeps f
 
 ## Map bearing and example couple (Nov 2026)
 - `/map-bearing` (from Direction calculator → Map bearing): flutter_map with OneMap / OSM / Esri satellite tiles, Nominatim address search (keyless), north-up, pin + facing point → bearing (`engine/lib/src/geo.dart`). INTERNET permission added to the main manifest; no location permission.
-- Example profiles: Alex Tan (1 Jan 1990, M, Kua 1 East) and Sam Lee (1 Jan 1992, F, Kua 6 West).
+- Example profiles: Alex Tan (1 Jan 1990, M, Kua 2 West) and Sam Lee (1 Jan 1992, F, Kua 6 West).
 - Checked on the box (Flutter 3.50.1): `flutter analyze` 0 errors/warnings (52 info, material.dart deprecation), `flutter test` 61 pass, engine `dart test` 54 pass.
 
 ## Listing link import and example couple only (Nov 2026)

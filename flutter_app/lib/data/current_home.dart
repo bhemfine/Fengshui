@@ -107,7 +107,7 @@ class CurrentHome {
 }
 
 const exampleHome = CurrentHome(
-  label: 'Example 4-room HDB, Example',
+  label: 'Example 4-room HDB',
   facingDegrees: 142,
   completionYear: 2012,
   period: 8,

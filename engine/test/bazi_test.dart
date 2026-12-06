@@ -38,19 +38,20 @@ void main() {
     expect(c.elementCounts.values.fold<int>(0, (a, b) => a + b), 6);
   });
 
-  test('luck pillars: male 1 Jan 1990 (yang Geng year) runs forward from Ren Wu', () {
-    final birth = DateTime(1990, 1, 1, 12);
+  test('luck pillars: male 15 Jul 1990 (yang Geng year) runs forward', () {
+    final birth = DateTime(1990, 7, 15, 12);
     final c = computeBazi(birthLocal: birth, utcOffsetHours: 8, hourKnown: false);
     expect(c.year.chinese, '庚午');
-    expect(c.month.chinese, '壬午');
-    expect(c.day.chinese, '壬戌');
-    final l = luckPillarsFor(chart: c, birthUtc: DateTime.utc(1990, 1, 1, 4), gender: Gender.male, count: 3);
-    expect(l.map((p) => p.pillar.chinese), ['癸未', '甲申', '乙酉']);
-    expect(l.first.startAge, 4); // Xiao Shu ~7 Jul 1990: ~11 days / 3
+    expect(c.month.chinese, '癸未');
+    expect(c.day.chinese, '辛巳');
+    final l = luckPillarsFor(chart: c, birthUtc: DateTime.utc(1990, 7, 15, 4), gender: Gender.male, count: 3);
+    expect(l.map((p) => p.pillar.chinese), ['甲申', '乙酉', '丙戌']);
+    expect(l.first.startAge, 8);
   });
   test('luck pillars: female yang year runs backward', () {
-    final c = computeBazi(birthLocal: DateTime(1990, 1, 1, 12), utcOffsetHours: 8, hourKnown: false);
-    final l = luckPillarsFor(chart: c, birthUtc: DateTime.utc(1990, 1, 1, 4), gender: Gender.female, count: 2);
-    expect(l.map((p) => p.pillar.chinese), ['辛巳', '庚辰']);
+    final c = computeBazi(birthLocal: DateTime(1990, 7, 15, 12), utcOffsetHours: 8, hourKnown: false);
+    final l = luckPillarsFor(chart: c, birthUtc: DateTime.utc(1990, 7, 15, 4), gender: Gender.female, count: 2);
+    expect(l.map((p) => p.pillar.chinese), ['壬午', '辛巳']);
+    expect(l.first.startAge, 3);
   });
 }

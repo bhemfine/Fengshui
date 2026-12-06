@@ -24,8 +24,8 @@ void main() {
       expect(mainUser.timeKnown, isFalse);
       expect(mainUser.example, isTrue);
       expect(mainUser.kua.kua, computeKua(DateTime(1990, 1, 1, 12), Gender.male).kua);
-      expect(mainUser.kua.kua, 1);
-      expect(mainUser.kua.eastGroup, isTrue);
+      expect(mainUser.kua.kua, 2);
+      expect(mainUser.kua.eastGroup, isFalse);
 
       expect(partner.name, 'Sam Lee');
       expect(shortName(partner), 'Sam');

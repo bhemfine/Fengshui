@@ -128,10 +128,10 @@ void main() {
 
   test('example couple: Alex Tan and Sam Lee', () {
     final alex = computeKua(DateTime(1990, 1, 1, 12), Gender.male);
-    expect(alex.kua, 1);
-    expect(alex.eastGroup, isTrue);
+    expect(alex.kua, 2);
+    expect(alex.eastGroup, isFalse);
     expect(alex.lucky.map((d) => d.direction),
-        [Direction.se, Direction.e, Direction.s, Direction.n]);
+        [Direction.ne, Direction.w, Direction.nw, Direction.sw]);
     final sam = computeKua(DateTime(1992, 1, 1, 12), Gender.female);
     expect(sam.kua, 6);
     expect(sam.eastGroup, isFalse);
@@ -139,9 +139,10 @@ void main() {
         [Direction.w, Direction.ne, Direction.sw, Direction.nw]);
     // Birth time unknown: any hour that day gives the same answer.
     for (final h in [0, 23]) {
-      expect(computeKua(DateTime(1990, 1, 1, h), Gender.male).kua, 1);
+      expect(computeKua(DateTime(1990, 1, 1, h), Gender.male).kua, 2);
       expect(computeKua(DateTime(1992, 1, 1, h), Gender.female).kua, 6);
     }
-    expect(sharedGoodDirections([alex, sam]), isEmpty);
+    expect(sharedGoodDirections([alex, sam]),
+        [Direction.ne, Direction.sw, Direction.w, Direction.nw]);
   });
 }

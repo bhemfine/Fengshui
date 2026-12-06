@@ -45,7 +45,7 @@ void main() {
     dbTest('insert, list, update, pin, delete', () async {
       final t0 = DateTime(2026, 11, 1);
       final a = await store.insertNote(section: NotebookSection.people, subject: 'Sam', text: 'Likes quiet colours', at: t0);
-      final b = await store.insertNote(section: NotebookSection.homes, subject: '', text: 'Flat in Example faces east', at: t0.add(const Duration(days: 1)));
+      final b = await store.insertNote(section: NotebookSection.homes, subject: '', text: 'Flat in Example Town faces east', at: t0.add(const Duration(days: 1)));
       var all = await store.listNotes();
       expect(all.map((n) => n.id), [b, a], reason: 'newest-touched first');
       expect(all.last.section, NotebookSection.people);

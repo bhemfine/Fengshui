@@ -914,7 +914,7 @@ on($('#deg-minus'),'click',function(){deg=(deg+359)%360;paintDeg()});
 on($('#deg-plus'),'click',function(){deg=(deg+1)%360;paintDeg()});
 paintDeg();
 var hasPlan=false;
-function loadEx(){hasPlan=true;var f=$('#fu-frame');if(f)f.classList.add('has-plan');var l=$('#fu-label');if(l)l.innerHTML='Example plan loaded · 4-room HDB, Example <span class="badge">Example</span>'}
+function loadEx(){hasPlan=true;var f=$('#fu-frame');if(f)f.classList.add('has-plan');var l=$('#fu-label');if(l)l.innerHTML='Example plan loaded · 4-room HDB <span class="badge">Example</span>'}
 function startRead(){
   var b=$('#fu-read');if(b)b.disabled=true;
   var p=$('#fu-proc');if(p)p.hidden=false;
