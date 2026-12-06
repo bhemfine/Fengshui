@@ -248,7 +248,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
               if (_isCustom)
                 FieldBlock(
                   label: 'Server address',
-                  hint: 'Example: http://100.100.198.25:11434/v1 (Ollama over Tailscale)',
+                  hint: 'Example: http://100.64.0.1:11434/v1 (Ollama over Tailscale)',
                   child: TextField(
                     key: const Key('ai-url'),
                     controller: _url,

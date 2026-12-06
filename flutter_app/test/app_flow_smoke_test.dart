@@ -83,7 +83,7 @@ void main() {
 
     // Today
     await _go(tester, Routes.today);
-    expect(find.text('for Boon Eng'), findsOneWidget);
+    expect(find.text('for Alex'), findsOneWidget);
     await _tapVisible(tester, find.text('See this month'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

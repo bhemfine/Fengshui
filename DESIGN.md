@@ -122,7 +122,7 @@ Sheet slides up over a dim scrim (`rgba(5,8,20,.6)`). Dialog is a centred card f
 
 ### 6.7 Floor plan and compass
 
-Reuse the Option B3 Home-check treatment: 4-room Tampines plan, champagne room lines, compass rings, a scan sweep, then Flying Stars (飞星) pairs in each palace. Tapping a square updates a tip. “Scan again” replays the scan. Primary actions “House check” and “Change plan” stay at the top so they are not below the fold.
+Reuse the Option B3 Home-check treatment: 4-room plan, champagne room lines, compass rings, a scan sweep, then Flying Stars (飞星) pairs in each palace. Tapping a square updates a tip. “Scan again” replays the scan. Primary actions “House check” and “Change plan” stay at the top so they are not below the fold.
 
 ### 6.8 Tarot card
 
@@ -130,7 +130,7 @@ Reuse the Option B3 single-card draw: seven stacked backs, a shuffle orbit (~1.9
 
 ### 6.9 Scores
 
-House check: one bar per person (Boon Eng, Victoria), scored by the engine from the facing's rank in each person's 8 directions, count-up 480ms. Compatibility: 76 in a mint ring (`#cring` stroke-dashoffset from 264). Instant values when reduced motion is on.
+House check: one bar per person (Alex, Sam), scored by the engine from the facing's rank in each person's 8 directions, count-up 480ms. Compatibility: 76 in a mint ring (`#cring` stroke-dashoffset from 264). Instant values when reduced motion is on.
 
 ### 6.10 Master card and booking tracker
 
@@ -174,7 +174,7 @@ Honour `prefers-reduced-motion: reduce`. Disable or snap: starfield shooting sta
 
 welcome, birth, today, monthly, yearly, floor-upload, floor-result, house-check, readings, tarot, palm, bazi, compatibility, shop, masters, master-profile, booking-pending, booking-confirm, prescription, profile, paywall.
 
-Sample household (all Example): main user Chua Boon Eng, 26 Jun 1990, Male, Kua 1 (East), birth time unknown. Partner Chou Jiahui Victoria, 28 Oct 1991, Female, Kua 6 (West), birth time unknown. Home: 4-room HDB Tampines, faces SE 142°, Period 8, completed 2012. “Today” is Monday 23 November 2026, Singapore time (UTC+8). Booking: Tue 24 Nov 2026, 7:30–8:15pm SGT, 45 min video, S$88 authorised not charged.
+Sample household (all Example): main user Alex Tan, 1 Jan 1990, Male, Kua 2 (West), birth time unknown. Partner Sam Lee, 1 Jan 1992, Female, Kua 6 (West), birth time unknown. Home: example 4-room HDB, faces SE 142°, Period 8, completed 2012. “Today” is Monday 23 November 2026, Singapore time (UTC+8). Booking: Tue 24 Nov 2026, 7:30–8:15pm SGT, 45 min video, S$88 authorised not charged.
 
 ## 9. Flutter mapping notes
 

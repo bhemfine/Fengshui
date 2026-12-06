@@ -47,11 +47,11 @@ void main() {
     expect(s.configured, isFalse);
     s = await AiSettingsStore.instance.save(provider: AiProvider.openRouter, model: 'm');
     expect(s.configured, isFalse);
-    s = await AiSettingsStore.instance.save(provider: AiProvider.custom, model: 'llama3', baseUrl: 'http://100.100.198.25:11434/v1');
+    s = await AiSettingsStore.instance.save(provider: AiProvider.custom, model: 'llama3', baseUrl: 'http://100.64.0.1:11434/v1');
     expect(s.configured, isTrue);
     final cfg = await AiSettingsStore.instance.resolve();
     expect(cfg!.apiKey, isNull);
-    expect(cfg.baseUrl, 'http://100.100.198.25:11434/v1');
+    expect(cfg.baseUrl, 'http://100.64.0.1:11434/v1');
     s = await AiSettingsStore.instance.save(provider: AiProvider.custom, model: '', baseUrl: 'http://x:1/v1');
     expect(s.configured, isFalse, reason: 'no model');
   });

@@ -13,7 +13,7 @@ AiConfig _claude({String key = 'sk-ant-secret-key-123456', String model = 'claud
     AiConfig(provider: AiProvider.claude, baseUrl: claudeBaseUrl, model: model, apiKey: key);
 AiConfig _or({String key = 'sk-or-secret-key-123456'}) =>
     AiConfig(provider: AiProvider.openRouter, baseUrl: openRouterBaseUrl, model: 'anthropic/claude-test', apiKey: key);
-AiConfig _local({String url = 'http://100.100.198.25:11434/v1', String? key}) =>
+AiConfig _local({String url = 'http://100.64.0.1:11434/v1', String? key}) =>
     AiConfig(provider: AiProvider.custom, baseUrl: url, model: 'llama3.1:8b', apiKey: key);
 
 Future<String> _collect(AiClient c, {String system = 's', String q = 'hi'}) async =>
@@ -36,7 +36,7 @@ String _sseOpenAi(List<String> texts, {bool done = true}) =>
 void main() {
   group('addresses', () {
     test('private and tailscale hosts are recognised', () {
-      for (final h in ['100.100.198.25', '100.64.0.1', '100.127.255.1', '192.168.1.5', '10.0.0.2', '172.16.0.1', '172.31.9.9', '127.0.0.1', 'localhost', 'mypc', 'box.local', 'pc.tailnet-1234.ts.net', '169.254.1.1', '::1', 'fd12::1']) {
+      for (final h in ['100.64.0.1', '100.64.0.1', '100.127.255.1', '192.168.1.5', '10.0.0.2', '172.16.0.1', '172.31.9.9', '127.0.0.1', 'localhost', 'mypc', 'box.local', 'pc.tailnet-1234.ts.net', '169.254.1.1', '::1', 'fd12::1']) {
         expect(isPrivateHost(h), isTrue, reason: h);
       }
       for (final h in ['8.8.8.8', '100.128.0.1', '100.63.0.1', '172.32.0.1', '172.15.0.1', '11.0.0.1', 'example.com', 'api.openai.com', '300.1.1.1']) {
@@ -45,8 +45,8 @@ void main() {
     });
 
     test('custom urls are cleaned up', () {
-      expect(normaliseCustomBaseUrl('http://100.100.198.25:11434/v1').toString(), 'http://100.100.198.25:11434/v1');
-      expect(normaliseCustomBaseUrl('http://100.100.198.25:11434').toString(), 'http://100.100.198.25:11434/v1');
+      expect(normaliseCustomBaseUrl('http://100.64.0.1:11434/v1').toString(), 'http://100.64.0.1:11434/v1');
+      expect(normaliseCustomBaseUrl('http://100.64.0.1:11434').toString(), 'http://100.64.0.1:11434/v1');
       expect(normaliseCustomBaseUrl('192.168.1.20:1234/v1/').toString(), 'http://192.168.1.20:1234/v1');
       expect(normaliseCustomBaseUrl('http://pc:11434/v1/chat/completions').toString(), 'http://pc:11434/v1');
       expect(normaliseCustomBaseUrl('https://api.groq.com/openai/v1').toString(), 'https://api.groq.com/openai/v1');
@@ -63,7 +63,7 @@ void main() {
     });
 
     test('isCleartext flags http addresses for the warning', () {
-      expect(isCleartext('http://100.100.198.25:11434/v1'), isTrue);
+      expect(isCleartext('http://100.64.0.1:11434/v1'), isTrue);
       expect(isCleartext('192.168.1.2:11434'), isTrue);
       expect(isCleartext('https://x.example.com/v1'), isFalse);
       expect(isCleartext(''), isFalse);
@@ -305,7 +305,7 @@ void main() {
       }));
       final models = await createAiClient(_local(), httpClient: fake).listModels();
       expect(models.map((m) => m.id), ['llama3.1:8b', 'qwen3:8b']);
-      expect(fake.requests.single.url.toString(), 'http://100.100.198.25:11434/v1/models');
+      expect(fake.requests.single.url.toString(), 'http://100.64.0.1:11434/v1/models');
       expect(fake.requests.single.headers.containsKey('Authorization'), isFalse);
     });
 
@@ -337,7 +337,7 @@ void main() {
       final fake = FakeHttp((r) async => sseResp([_sseOpenAi(['It ', 'works'])]));
       expect(await _collect(createAiClient(_local(), httpClient: fake)), 'It works');
       final r = fake.requests.single;
-      expect(r.url.toString(), 'http://100.100.198.25:11434/v1/chat/completions');
+      expect(r.url.toString(), 'http://100.64.0.1:11434/v1/chat/completions');
       expect((jsonDecode(r.body) as Map)['model'], 'llama3.1:8b');
     });
 

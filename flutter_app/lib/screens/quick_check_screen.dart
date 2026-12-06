@@ -36,7 +36,7 @@ class _QuickCheckScreenState extends State<QuickCheckScreen> {
   bool? _beforeLiChun;
   FacingMethod? _method;
   final Map<FacingMethod, double> _facings = {};
-  // Boon Eng (main user) and Jiahui (partner) are picked by default.
+  // Alex (main user) and Sam (partner) are picked by default.
   final Set<int> _picked = {0, 1};
   final List<KuaPerson> _quick = [];
   final _address = TextEditingController();

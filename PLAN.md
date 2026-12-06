@@ -128,7 +128,7 @@ Module 10 (master teleconsulting), built later, adds a small self-hosted server 
 
 ## 4. Module 1: Personal profile and chart engine
 
-> **Status (27 Nov 2026, `830dff7`):** Engine **built** (BaZi, Kua, Flying Stars natal and annual, almanac, Na Yin, Tai Sui / Year Breaker / Three Killings, lucky lists). User-owned profiles **not built** — the app hardcodes the example couple Chua Boon Eng and Chou Jiahui Victoria (`flutter_app/lib/data/household.dart`). Birth “Save” does not persist. Hour pillar is omitted when birth time is unknown. Encrypted database **not built** (SharedPreferences for checklist answers only). Swiss Ephemeris is not in the code (solar terms are plain Dart). Equation of time and Zi Wei Dou Shu are **not built**. Western signs are **not built**.
+> **Status (27 Nov 2026, `830dff7`):** Engine **built** (BaZi, Kua, Flying Stars natal and annual, almanac, Na Yin, Tai Sui / Year Breaker / Three Killings, lucky lists). User-owned profiles **not built** — the app hardcodes the example couple Alex Tan and Sam Lee (`flutter_app/lib/data/household.dart`). Birth “Save” does not persist. Hour pillar is omitted when birth time is unknown. Encrypted database **not built** (SharedPreferences for checklist answers only). Swiss Ephemeris is not in the code (solar terms are plain Dart). Equation of time and Zi Wei Dou Shu are **not built**. Western signs are **not built**.
 
 The foundation. Users enter birth date, time and place for themselves and family members, and every other feature personalises from it. All of this stays on the phone.
 
@@ -450,7 +450,7 @@ It then asks which facing method to use: the main door, the balcony or living-ro
   - Kua 5 becomes **2** for males and **8** for females.
 - Example checks:
   - Female born 12 Mar 1992 gives Kua 7.
-  - Example couple: Chua Boon Eng, male, 26 Jun 1990, gives Kua 1 (East). Chou Jiahui Victoria, female, 28 Oct 1991, gives Kua 6 (West). They share no good direction.
+  - Example couple: Alex Tan, male, 1 Jan 1990, gives Kua 2 (West). Sam Lee, female, 1 Jan 1992, gives Kua 6 (West). They share the same four good directions (both West group).
   - Male born 1992 gives 8.
   - Male born 2000 gives 9.
   - Female born 2 Feb 1990 counts as solar year 1989 and gives Kua 4. (A female born after Li Chun 1990 gives Kua 8.)
@@ -1765,7 +1765,7 @@ Confirm with the product owner before building any item below. Android only. No 
 | Quick check, direction calculator, map bearing, listing import | Built | Facing is never auto-chosen. Map tiles and Nominatim are not licensed for production |
 | Home checklist | Built | Persisted in SharedPreferences. `local_store.dart` |
 | Compatibility | Partial | Engine result for the example couple only |
-| User profiles | Not built | Hardcoded Boon Eng (main) and Victoria (partner) |
+| User profiles | Not built | Hardcoded Alex (main) and Sam (partner) |
 | Home facing persistence | Built | SharedPreferences (`current_home.v1`); cleared by Delete my data |
 | Floor-plan tab | Built | Gallery and camera; 3×3 overlay with facing at the bottom; stylised grid only if no photo |
 | Floor-element note | Built | He Tu last digit, labelled popular belief, on quick check / floor / house check |
@@ -1907,7 +1907,7 @@ Assistant screen (chat UI, streaming, stop, "based on" chips, Report)
         |
 Orchestrator (Dart)
    1. Safety pre-check (self-harm, medical, legal, money-guarantee keywords -> fixed local reply)
-   2. Intent + people/home resolver (reuse the tarot classifier idea; "my wife" -> Chou Jiahui, "the flat" -> current home)
+   2. Intent + people/home resolver (reuse the tarot classifier idea; "my wife" -> Chou Sam, "the flat" -> current home)
    3. Fact pack: deterministic tool calls run FIRST for that intent, plus top memory hits
    4. Model call (Gemma 4, native function calling allowed for follow-up lookups, constrained JSON for tool args)
    5. Output check: numbers, stars, directions, dates in the answer must appear in the fact pack, else re-ask once or strip
@@ -1945,7 +1945,7 @@ Local only. Replaces the current `shared_preferences` storage as part of the enc
 
 | Table | Purpose | Key columns |
 | --- | --- | --- |
-| `memories` | Durable facts the assistant may use ("Jiahui is sensitive to loud colours", "We are viewing three flats in Tampines") | id, person_id, text, kind (preference / goal / event / constraint), source (user typed / assistant proposed / from app data), pinned, created_at, last_used_at, expires_at |
+| `memories` | Durable facts the assistant may use ("Sam is sensitive to loud colours", "We are viewing three flats nearby") | id, person_id, text, kind (preference / goal / event / constraint), source (user typed / assistant proposed / from app data), pinned, created_at, last_used_at, expires_at |
 | `summaries` | Rolling summary of older turns so the context stays small | chat_id, up_to_message_id, text |
 | `assistant_runs` | Local debug and eval log: intent, tools called, fact pack hash, latency, tokens. No raw personal text when exported | id, chat_id, intent, tools, ms, model_id |
 | `reports` | User flags on an answer (see 24.8) | message_id, reason, created_at |
@@ -1963,7 +1963,7 @@ Local only. Replaces the current `shared_preferences` storage as part of the enc
 
 ### 24.7 Quality plan (the "no easy bugs" rule)
 
-- Golden question set of about 60 to 80 questions across BaZi, year outlook, almanac, house, tarot, memory ("what did I tell you about Jiahui?") and refusals. Questions and expected facts written with Claude at build time (one-off cost, a few USD), reviewed by the user.
+- Golden question set of about 60 to 80 questions across BaZi, year outlook, almanac, house, tarot, memory ("what did I tell you about Sam?") and refusals. Questions and expected facts written with Claude at build time (one-off cost, a few USD), reviewed by the user.
 - Automated tests that run each question through the orchestrator with the real engines and a fake model (checks the fact pack, tool choice and output check), plus a smaller on-device run on the Find X10 Pro Max for the real model.
 - Output check is unit-tested: any chart number or date not in the fact pack is caught.
 - The assistant screen joins the existing screen-walk tests. A failed or interrupted download, out-of-memory, app killed mid-answer and model deleted by the user each get a test and a visible, recoverable state (lesson from the stuck tarot shuffle).
@@ -2044,7 +2044,7 @@ This is code in the app, not an APK. **No APK has been built.** Cloud and local 
 
 **Honest limits**
 - Memory and chat history are in plain SQLite on the phone, **not encrypted yet** (SQLCipher is phase 1 above).
-- The user's Tailscale Ollama server (100.100.198.25:11434) was not reachable from the build box, so the local path is covered by mocked HTTP only. Secure storage and SQLite have not run on a real phone yet; check both on the first build.
+- The user's Tailscale Ollama server (100.64.0.1:11434) was not reachable from the build box, so the local path is covered by mocked HTTP only. Secure storage and SQLite have not run on a real phone yet; check both on the first build.
 - The privacy policy and Play data-safety text still need the AI wording before any Play release.
 
 **Tests (97 new, all passing):** provider clients with mocked HTTP for all three providers (model lists, chat streaming, bad key, rate limit, timeouts, mid-stream errors, URL rules, secret redaction) 31; settings and key storage 9; memory and chat database 10; assistant grounding, prompt and parsing 23; screens (settings flow, notice, chat, keep and dismiss, errors, stop, report, memory, delete my data) 24. Full app suite 236 and engine suite 106 pass.
@@ -2101,7 +2101,7 @@ Entry points that can start or restart a house reading: Home tab (floor upload),
 | Birth details | Name, gender, date of birth, time, “I don’t know my birth time”, **place of birth (unused)**. | Practically date + gender for Kua. Name can default. Time is optional. Place does nothing. |
 | Home tab / Add your floor plan | Paste link, Quick check, Checklist, Saved homes, gallery or camera, example home, front-door degrees, plan rotation, Read my home. | A facing is already stored (often the example 142°). A photo is optional, but the screen is built as if the plan were the main task. |
 | Import a listing | Paste/read a PropertyGuru, 99.co or HDB link, then review type, block, street, project, postal, unit, floor, TOP year, map pin, facing hint, floor-plan confirm; Open on the map; **Use in quick check**. | A valid link to start. The review has about **ten fields**, most already filled. The facing is still not finished here. The next screen is Quick check, not a result. |
-| Quick check | Type, completion year, Li Chun only in a period-change year; optional address, postal, floor, unit; **facing method**; for each method, “do you know?” then eight directions or degrees, **or** the calculator / map; who it is for (Boon Eng and Jiahui on by default); Save draft (asks for a name); See the result. | Type, year, a facing for each chosen method, and at least one person. Address block optional. |
+| Quick check | Type, completion year, Li Chun only in a period-change year; optional address, postal, floor, unit; **facing method**; for each method, “do you know?” then eight directions or degrees, **or** the calculator / map; who it is for (Alex and Sam on by default); Save draft (asks for a name); See the result. | Type, year, a facing for each chosen method, and at least one person. Address block optional. |
 | Direction calculator | Compass (start, hold flat, three readings, interference warning, retry), or map bearing, or typed degrees. | One confirmed bearing. No first-class “wave a figure-8” calibration step. |
 | Map bearing | Search, drop a pin, tap the way the opening looks out, Use this bearing. | A bearing, if the user came here for one. |
 | Quick check result | Reading: period, Kua, facing verdict. Save result. | — |
@@ -2116,7 +2116,7 @@ Entry points that can start or restart a house reading: Home tab (floor upload),
 
 ### Before: steps and counts
 
-Path measured: a new user pastes a 99.co (or PropertyGuru / HDB) link, sets the facing with the compass, uploads a floor plan, and wants one full reading. People stay at the Boon Eng / Jiahui default. The listing fills type, year and address.
+Path measured: a new user pastes a 99.co (or PropertyGuru / HDB) link, sets the facing with the compass, uploads a floor plan, and wants one full reading. People stay at the Alex / Sam default. The listing fills type, year and address.
 
 | | Today (v8) |
 | --- | --- |
@@ -2142,7 +2142,7 @@ Path measured: a new user pastes a 99.co (or PropertyGuru / HDB) link, sets the 
 **One wizard: Read my home** (progress: step of 4). A draft is written silently after each step, named from the address or “Untitled home”, with no dialog until the user wants to rename it.
 
 1. **Where is the home?** Paste a PropertyGuru / 99.co / HDB link, *or* pick on the map, *or* skip. If a link is read, show a short confirm (“HDB · 2012 · 303B Anchorvale”) with Edit, not the ten-box review as the default. Type and year are confirmed here if the listing did not fill them. Address stays optional.
-2. **Who lives here?** Tick boxes, prefilled from the saved household (**Boon Eng** and **Jiahui** already listed, both ticked by default). The user can **untick themselves** — they may be reading a place they will not live in. **+ Add person** (parents or anyone else) asks only for name, date of birth and gender; no extra fields. On the same step: **Are you buying, renting, or staying here?** This is context only. **Feng shui follows the people who live and sleep in the home, not whose name is on the deed.** The facing and Flying Stars of the building stay the same whoever owns it; Kua, bedroom and desk advice use the **ticked occupants**, even if the app owner is a parent helping a child, a tenant, or a guest.
+2. **Who lives here?** Tick boxes, prefilled from the saved household (**Alex** and **Sam** already listed, both ticked by default). The user can **untick themselves** — they may be reading a place they will not live in. **+ Add person** (parents or anyone else) asks only for name, date of birth and gender; no extra fields. On the same step: **Are you buying, renting, or staying here?** This is context only. **Feng shui follows the people who live and sleep in the home, not whose name is on the deed.** The facing and Flying Stars of the building stay the same whoever owns it; Kua, bedroom and desk advice use the **ticked occupants**, even if the app owner is a parent helping a child, a tenant, or a guest.
 3. **Which way does it face?** Start on the compass, on this step — not a separate calculator. Show a calibration hint (figure-8, hold flat, step away from metal and magnetic cases). Take readings (one is enough if the needle is steady; three if the user wants a mean, as today). Offer **eight directions** and **map bearing** (when we have a pin) as equals, not after a “do you know?” and “facing method” gate. Advanced: “Show main door and balcony” tucked away for HDB, defaulting to main door.
 4. **Floor plan (optional, skippable).** Gallery or camera, then crop and rotate so the door sits at the bottom; the 3×3 grid is applied automatically. The reading works without a photo.
 
@@ -2151,7 +2151,7 @@ Path measured: a new user pastes a 99.co (or PropertyGuru / HDB) link, sets the 
 ```
 Today (after setup)              Read my home  ·  1 of 3
 ┌─────────────────────┐          ┌─────────────────────┐
-│  Today  ·  Boon Eng │          │  Where is the home? │
+│  Today  ·  Alex │          │  Where is the home? │
 │  [Read my home]     │          │  [paste listing   ] │
 │  Almanac  ·  Year   │   →      │  [ Read the link  ] │
 └─────────────────────┘          │  HDB · 2012 · 303B  │

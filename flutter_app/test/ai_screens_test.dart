@@ -95,7 +95,7 @@ Future<void> _configure({AiProvider p = AiProvider.claude, String model = 'claud
     provider: p,
     model: model,
     apiKey: p == AiProvider.custom ? null : 'sk-ant-SECRETKEY-0001',
-    baseUrl: p == AiProvider.custom ? 'http://100.100.198.25:11434/v1' : null,
+    baseUrl: p == AiProvider.custom ? 'http://100.64.0.1:11434/v1' : null,
   );
 }
 
@@ -236,13 +236,13 @@ void main() {
       await _tap(tester, find.text('Local or custom'));
       expect(find.byKey(const Key('ai-url')), findsOneWidget);
       expect(find.textContaining('Optional'), findsWidgets);
-      await _type(tester, 'ai-url', 'http://100.100.198.25:11434/v1');
+      await _type(tester, 'ai-url', 'http://100.64.0.1:11434/v1');
       expect(find.byKey(const Key('ai-http-warning')), findsOneWidget);
       expect(find.textContaining('Tailscale'), findsWidgets);
       await _type(tester, 'ai-model', 'llama3.1:8b');
       await _tap(tester, find.byKey(const Key('ai-test')));
       expect(find.textContaining('Connected'), findsOneWidget);
-      expect(seenConfigs.last.baseUrl, 'http://100.100.198.25:11434/v1');
+      expect(seenConfigs.last.baseUrl, 'http://100.64.0.1:11434/v1');
       expect(seenConfigs.last.apiKey, isNull);
       await _tap(tester, find.byKey(const Key('ai-save')));
       expect(AiSettingsStore.instance.isConfigured, isTrue);
@@ -318,7 +318,7 @@ void main() {
       await tester.pumpWidget(const InkstoneApp());
       await _go(tester, Routes.aiSettings);
       await _tap(tester, find.text('Local or custom'));
-      await _type(tester, 'ai-url', 'http://100.100.198.25:11434/v1');
+      await _type(tester, 'ai-url', 'http://100.64.0.1:11434/v1');
       expect(tester.takeException(), isNull);
     });
   });
@@ -374,7 +374,7 @@ void main() {
       expect(find.text('Your year looks steady.'), findsOneWidget);
       expect(find.text('Based on'), findsOneWidget);
       expect(find.textContaining('Your Year 2027'), findsWidgets);
-      expect(client.lastSystem, contains('Your Year 2027 for Boon Eng'));
+      expect(client.lastSystem, contains('Your Year 2027 for Alex'));
       expect(seenConfigs.last.apiKey, 'sk-ant-SECRETKEY-0001');
       expect(find.text('Keep'), findsNothing);
       expect(find.text('Dismiss'), findsNothing);
@@ -567,7 +567,7 @@ void main() {
       await _pump(tester, 10);
       expect(seenConfigs.last.provider, AiProvider.custom);
       expect(seenConfigs.last.apiKey, isNull);
-      expect(seenConfigs.last.baseUrl, 'http://100.100.198.25:11434/v1');
+      expect(seenConfigs.last.baseUrl, 'http://100.64.0.1:11434/v1');
       expect(find.textContaining('Local or custom · llama3.1:8b'), findsOneWidget);
     });
   });
@@ -606,13 +606,13 @@ void main() {
       await boot(tester);
       await _go(tester, Routes.memories);
       await _tap(tester, find.byKey(const Key('memory-add')));
-      await tester.enterText(find.byKey(const Key('memory-subject')), 'Jiahui');
+      await tester.enterText(find.byKey(const Key('memory-subject')), 'Sam');
       await tester.enterText(find.byKey(const Key('memory-text')), 'likes soft colours');
       await _tap(tester, find.byKey(const Key('memory-save')));
       expect(find.text('likes soft colours'), findsOneWidget);
       expect(find.textContaining('Added by you'), findsOneWidget);
       final id = store.notes.single.id;
-      expect(store.notes.single.subject, 'Jiahui');
+      expect(store.notes.single.subject, 'Sam');
       expect(store.notes.single.byUser, isTrue);
 
       await _tap(tester, find.byKey(Key('edit-$id')));

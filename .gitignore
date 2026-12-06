@@ -1,0 +1,10 @@
+.env
+.env.*
+.secrets
+.secrets/
+*.keystore
+*.jks
+key.properties
+.DS_Store
+Thumbs.db
+*.log

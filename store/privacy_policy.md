@@ -25,7 +25,7 @@ The app may store:
 - whether the daily reminder is on, and the time you chose
 - local crash logs (time, app version, device and OS if available, error and stack). These do **not** include names, birth dates, addresses or photos
 
-Birth details default to the example couple Chua Boon Eng (you) and Chou Jiahui Victoria (partner). You can edit and save your own birth profile on this phone. **Delete my data** clears the saved profile and restores those two defaults.
+Birth details default to the example couple Alex Tan (you) and Sam Lee (partner). You can edit and save your own birth profile on this phone. **Delete my data** clears the saved profile and restores those two defaults.
 
 We cannot read any of this from our side. If you uninstall the app or use **Delete my data**, it is gone. We cannot recover it.
 

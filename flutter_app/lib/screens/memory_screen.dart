@@ -88,7 +88,7 @@ class _MemoryScreenState extends State<MemoryScreen> {
                   controller: subject,
                   maxLength: 40,
                   style: InkText.body(size: 15),
-                  decoration: const InputDecoration(labelText: 'About (optional)', hintText: 'For example: Jiahui'),
+                  decoration: const InputDecoration(labelText: 'About (optional)', hintText: 'For example: Sam'),
                 ),
                 TextField(
                   key: const Key('memory-text'),

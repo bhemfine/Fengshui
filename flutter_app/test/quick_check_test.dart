@@ -24,20 +24,20 @@ void main() {
   GoogleFonts.config.allowRuntimeFetching = false;
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('only the example couple remain; Boon Eng is the main user', () {
+  test('only the example couple remain; Alex is the main user', () {
     expect(savedProfiles.map((p) => p.name), [
-      'Chua Boon Eng',
-      'Chou Jiahui Victoria',
+      'Alex Tan',
+      'Sam Lee',
     ]);
-    expect(mainUser.name, 'Chua Boon Eng');
-    expect(partner.name, 'Chou Jiahui Victoria');
+    expect(mainUser.name, 'Alex Tan');
+    expect(partner.name, 'Sam Lee');
     expect(exampleQuickCheck.people.map((p) => p.name), [
-      'Chua Boon Eng',
-      'Chou Jiahui Victoria',
+      'Alex Tan',
+      'Sam Lee',
     ]);
     expect(
       mainUser.kua.kua,
-      computeKua(DateTime(1990, 6, 26, 12), Gender.male).kua,
+      computeKua(DateTime(1990, 1, 1, 12), Gender.male).kua,
     );
   });
 
@@ -48,29 +48,30 @@ void main() {
     ]);
     expect(
       se.fit,
-      FacingFit.goodForSome,
-    ); // SE is Sheng Qi for Kua 1, bad for Kua 6
-    expect(homeFitFor(mainUser, Direction.se).good, isTrue);
+      FacingFit.goodForNone,
+    ); // SE is unlucky for both Kua 2 and Kua 6
+    expect(homeFitFor(mainUser, Direction.se).good, isFalse);
     expect(homeFitFor(partner, Direction.se).good, isFalse);
-    expect(sharedGoodDirections([mainUser.kua, partner.kua]), isEmpty);
+    expect(sharedGoodDirections([mainUser.kua, partner.kua]),
+        [Direction.ne, Direction.sw, Direction.w, Direction.nw]);
     final (verdict, line, _, _) = dayMasterFit(
       PersonChart(mainUser),
       PersonChart(partner),
     );
-    expect(PersonChart(mainUser).dayMaster, 'Ren Water');
-    expect(PersonChart(partner).dayMaster, 'Xin Metal');
-    expect(verdict, 'Good fit'); // Metal feeds Water
-    expect(line, contains('Metal feeds Water'));
+    expect(PersonChart(mainUser).dayMaster, 'Bing Fire');
+    expect(PersonChart(partner).dayMaster, 'Bing Fire');
+    expect(verdict, 'Steady fit'); // same element
+    expect(line, contains('Fire meets Fire'));
   });
 
   test(
-    'example couple profiles: Boon Eng Kua 1 (East), Jiahui Kua 6 (West)',
+    'example couple profiles: Alex Kua 2 (West), Sam Kua 6 (West)',
     () {
-      final b = profileNamed('Chua Boon Eng').kua;
-      final v = profileNamed('Chou Jiahui Victoria').kua;
-      expect((b.kua, b.eastGroup, dirs(b.lucky)), (1, true, 'SE, E, S, N'));
+      final b = profileNamed('Alex Tan').kua;
+      final v = profileNamed('Sam Lee').kua;
+      expect((b.kua, b.eastGroup, dirs(b.lucky)), (2, false, 'NE, W, NW, SW'));
       expect((v.kua, v.eastGroup, dirs(v.lucky)), (6, false, 'W, NE, SW, NW'));
-      expect(profileNamed('Chua Boon Eng').timeKnown, isFalse);
+      expect(profileNamed('Alex Tan').timeKnown, isFalse);
     },
   );
 
@@ -86,12 +87,12 @@ void main() {
     await _open(tester, Routes.quickCheck);
     final list = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('Chua Boon Eng (example)'),
+      find.text('Alex Tan (example)'),
       300,
       scrollable: list,
     );
-    expect(find.text('Chua Boon Eng (example)'), findsOneWidget);
-    expect(find.text('Chou Jiahui Victoria (example)'), findsOneWidget);
+    expect(find.text('Alex Tan (example)'), findsOneWidget);
+    expect(find.text('Sam Lee (example)'), findsOneWidget);
   });
 
   testWidgets('example result: Kua and verdicts for both facings', (
@@ -101,24 +102,24 @@ void main() {
     expect(find.textContaining('Period 8'), findsWidgets);
     final list = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('Chua Boon Eng · Kua 1'),
+      find.text('Alex Tan · Kua 2'),
       300,
       scrollable: list,
     );
-    expect(find.text('Chua Boon Eng · Kua 1'), findsOneWidget);
+    expect(find.text('Alex Tan · Kua 2'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Chou Jiahui Victoria · Kua 6'),
+      find.text('Sam Lee · Kua 6'),
       300,
       scrollable: list,
     );
-    expect(find.text('Chou Jiahui Victoria · Kua 6'), findsOneWidget);
+    expect(find.text('Sam Lee · Kua 6'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Shared good directions'),
       300,
       scrollable: list,
     );
     expect(
-      find.textContaining('No direction is good for both'),
+      find.textContaining('NE, SW, W, NW: good for both'),
       findsOneWidget,
     );
   });
@@ -126,22 +127,19 @@ void main() {
   testWidgets('example result shows the facing verdicts', (tester) async {
     await _open(tester, Routes.quickCheckResult);
     final list = find.byType(Scrollable).first;
-    // Main door SE suits Boon Eng (Kua 1); balcony NW suits Jiahui (Kua 6).
+    // Main door SE (142°) is unlucky for both; balcony NW (322°) is lucky for both.
     await tester.scrollUntilVisible(
-      find.textContaining('Suits Chua Boon Eng only'),
+      find.textContaining('Not good for either'),
       200,
       scrollable: list,
     );
-    expect(find.textContaining('Suits Chua Boon Eng only'), findsOneWidget);
+    expect(find.textContaining('Not good for either'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.textContaining('Suits Chou Jiahui Victoria only'),
+      find.textContaining('Good for both: strong fit'),
       200,
       scrollable: list,
     );
-    expect(
-      find.textContaining('Suits Chou Jiahui Victoria only'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Good for both: strong fit'), findsOneWidget);
   });
 
   testWidgets('quick check asks HDB users which facing method to use', (

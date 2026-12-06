@@ -49,7 +49,7 @@ class NoteEntry {
   final int id;
   final NotebookSection section;
 
-  /// Who or what it is about ("Jiahui"); may be empty.
+  /// Who or what it is about ("Sam"); may be empty.
   final String subject;
   final String text;
   final bool pinned;
@@ -124,7 +124,7 @@ double noteSimilarity(String a, String b) {
   if (x.isEmpty || y.isEmpty) return 0;
   final inter = x.intersection(y).length;
   final jaccard = inter / x.union(y).length;
-  // One sentence that contains all the words of the other ("lives in Tampines" / "lives in Tampines with her kids").
+  // One sentence that contains all the words of the other ("lives in Example Town" / "lives in Example Town with her kids").
   final small = x.length < y.length ? x.length : y.length;
   final contained = small >= 3 ? inter / small : 0.0;
   return contained > jaccard ? contained : jaccard;

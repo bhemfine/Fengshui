@@ -253,7 +253,7 @@ class _FloorUploadScreenState extends State<FloorUploadScreen> {
         ),
         const SizedBox(height: 8),
         GhostButton(
-          label: 'Use the example home (Tampines, 142°)',
+          label: 'Use the example home (142°)',
           onPressed: _reading
               ? null
               : () async {

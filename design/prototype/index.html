@@ -448,7 +448,7 @@ button.mcard{cursor:pointer;border:1px solid var(--gold)}
 <!-- 7 floor-result -->
 <section class="screen" id="floor-result" data-tab="home" aria-label="Your home reading">
   <div class="topbar"><span class="ttl">Your home reading</span><span class="tag">Example</span></div>
-  <p class="small">Tampines 4-room · Faces SE 142° · Period 8 · completed 2012 (example) <span class="tag src">Read from your photo</span></p>
+  <p class="small">Example 4-room · Faces SE 142° · Period 8 · completed 2012 (example) <span class="tag src">Read from your photo</span></p>
   <div class="row"><button class="btn primary" data-go="house-check" style="margin-top:8px">House check</button><button class="btn secondary" data-go="floor-upload" style="margin-top:8px">Change plan</button></div>
   <div class="planwrap" id="plan">
     <svg viewBox="0 0 340 300" role="img" aria-label="Example 4-room HDB floor plan">
@@ -494,7 +494,7 @@ button.mcard{cursor:pointer;border:1px solid var(--gold)}
 <!-- 8 house-check -->
 <section class="screen" id="house-check" data-tab="home" aria-label="House check">
   <div class="topbar"><button class="iconbtn" data-back aria-label="Back">‹</button><span class="ttl">House check</span><span class="tag">Example</span></div>
-  <div class="field"><label for="hc-a">Address</label><input id="hc-a" value="Block 123 Tampines Street 11, #08-45 (example)"></div>
+  <div class="field"><label for="hc-a">Address</label><input id="hc-a" value="Block 123 Example Street, #08-45 (example)"></div>
   <div class="field"><label for="hc-f">Front door</label><input id="hc-f" value="South-east · 142° (example)"></div>
   <div class="card"><h2>Couple fit <span class="tag">Example</span></h2>
     <p style="margin-top:6px">Mei Lin — <span class="good">Good fit</span></p>
@@ -914,7 +914,7 @@ on($('#deg-minus'),'click',function(){deg=(deg+359)%360;paintDeg()});
 on($('#deg-plus'),'click',function(){deg=(deg+1)%360;paintDeg()});
 paintDeg();
 var hasPlan=false;
-function loadEx(){hasPlan=true;var f=$('#fu-frame');if(f)f.classList.add('has-plan');var l=$('#fu-label');if(l)l.innerHTML='Example plan loaded · 4-room HDB, Tampines <span class="badge">Example</span>'}
+function loadEx(){hasPlan=true;var f=$('#fu-frame');if(f)f.classList.add('has-plan');var l=$('#fu-label');if(l)l.innerHTML='Example plan loaded · 4-room HDB <span class="badge">Example</span>'}
 function startRead(){
   var b=$('#fu-read');if(b)b.disabled=true;
   var p=$('#fu-proc');if(p)p.hidden=false;

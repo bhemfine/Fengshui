@@ -76,8 +76,8 @@ class KuaPerson {
 
 /// Shipped default: the main user ("You") on every screen.
 final defaultMainUser = KuaPerson(
-  name: 'Chua Boon Eng',
-  birth: DateTime(1990, 6, 26, 12),
+  name: 'Alex Tan',
+  birth: DateTime(1990, 1, 1, 12),
   gender: Gender.male,
   saved: true,
   example: true,
@@ -86,8 +86,8 @@ final defaultMainUser = KuaPerson(
 
 /// Shipped default: the partner in compatibility, Your year and the quick check.
 final defaultPartner = KuaPerson(
-  name: 'Chou Jiahui Victoria',
-  birth: DateTime(1991, 10, 28, 12),
+  name: 'Sam Lee',
+  birth: DateTime(1992, 1, 1, 12),
   gender: Gender.female,
   saved: true,
   example: true,
@@ -137,14 +137,14 @@ const _months = [
   'Dec',
 ];
 
-/// "26 Jun 1990" (plus the time when it is known).
+/// "1 Jan 1990" (plus the time when it is known).
 String birthLabel(KuaPerson p) =>
     '${p.birth.day} ${_months[p.birth.month - 1]} ${p.birth.year}${p.timeKnown ? ', ${p.birth.hour.toString().padLeft(2, '0')}:${p.birth.minute.toString().padLeft(2, '0')}' : ''}';
 
-/// Short given name used on screens ("Boon Eng", "Jiahui").
+/// Short given name used on screens ("Alex", "Sam").
 String shortName(KuaPerson p) => switch (p.name) {
-  'Chua Boon Eng' => 'Boon Eng',
-  'Chou Jiahui Victoria' => 'Jiahui',
+  'Alex Tan' => 'Alex',
+  'Sam Lee' => 'Sam',
   _ => p.name,
 };
 
@@ -169,7 +169,7 @@ Future<void> setMainUser(KuaPerson person) async {
   await _persistHousehold();
 }
 
-/// Load any saved household, or keep the shipped Boon Eng / Jiahui defaults.
+/// Load any saved household, or keep the shipped Alex / Sam defaults.
 Future<void> bootstrapHousehold() async {
   final raw = await LocalStore.instance.loadString(householdKey);
   if (raw == null || raw.isEmpty) {
@@ -198,5 +198,5 @@ void resetHouseholdDefaults() {
   household.value = [defaultMainUser, defaultPartner];
 }
 
-/// True when the main user is still the shipped Boon Eng example.
+/// True when the main user is still the shipped Alex example.
 bool get mainUserIsDefault => _samePerson(mainUser, defaultMainUser);

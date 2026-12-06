@@ -30,8 +30,8 @@ void main() {
     () async {
       await setMainUser(
         KuaPerson(
-          name: 'Chua Boon Eng',
-          birth: DateTime.parse('1990-06-26T12:00:00'),
+          name: 'Alex Tan',
+          birth: DateTime.parse('1990-01-01T12:00:00'),
           gender: Gender.male,
           saved: true,
           example: true,
@@ -52,7 +52,7 @@ void main() {
       await deleteAllUserData();
       expect(onboardingComplete, isTrue);
       expect(await LocalStore.instance.loadBool(onboardingKey), isTrue);
-      expect(mainUser.name, 'Chua Boon Eng');
+      expect(mainUser.name, 'Alex Tan');
     },
   );
 
@@ -83,6 +83,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Begin'), findsNothing);
     expect(find.text('Your birth details'), findsNothing);
-    expect(find.text('for Boon Eng'), findsOneWidget);
+    expect(find.text('for Alex'), findsOneWidget);
   });
 }
