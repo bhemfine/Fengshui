@@ -53,24 +53,24 @@ void main() {
     }
   });
 
-  test('Alex 2026: Metal Horse, 本命年·自刑, template and lucky lists', () {
+  test('Alex 2026: Earth Snake, no Tai Sui offence, template and lucky lists', () {
     final y = YourYear.compute(mainUser, 2026, content);
-    expect(y.zodiac.name, 'Metal Horse');
-    expect(y.zodiac.naYin.chinese, '路旁土');
-    expect(y.taiSui.chineseLabel, '本命年·自刑');
+    expect(y.zodiac.name, 'Earth Snake');
+    expect(y.zodiac.naYin.chinese, '大林木');
+    expect(y.taiSui.chineseLabel, '无冲合');
     expect(y.template, isNotNull);
     expect(y.template!.dos, isNotEmpty);
-    expect(y.lucky.favourable, [FiveElement.metal, FiveElement.water]);
-    expect(y.lucky.luckyNumbers, [4, 9, 1, 6]);
+    expect(y.lucky.favourable, [FiveElement.metal]);
+    expect(y.lucky.luckyNumbers, [4, 9]);
     expect(y.lucky.luckyColours, contains('white'));
     expect(y.lucky.unluckyColours, contains('red'));
-    expect(y.lucky.luckyRituals.first.id, 'lucky_red_thread');
+    expect(y.lucky.luckyRituals.any((x) => x.id == 'lucky_red_thread'), isFalse);
   });
 
-  test('Alex 2027: 六合; Sam 2026 六合, 2027 本命年', () {
+  test('Alex 2027: no offence; Sam 2026 六合, 2027 本命年', () {
     expect(
       YourYear.compute(mainUser, 2027, content).taiSui.relations,
-      contains(TaiSuiRelation.sixHarmony),
+      isEmpty,
     );
     expect(
       YourYear.compute(partner, 2026, content).taiSui.relations,
@@ -139,7 +139,7 @@ void main() {
       for (final k in ['yy-zodiac', 'yy-taisui', 'yy-lucky', 'yy-outlook']) {
         expect(find.byKey(Key(k)), findsOneWidget, reason: k);
       }
-      expect(find.textContaining('Metal Horse'), findsWidgets);
+      expect(find.textContaining('Earth Snake'), findsWidgets);
     },
   );
 
@@ -198,7 +198,7 @@ void main() {
       expect(find.byKey(const Key('yy-this-year')), findsOneWidget);
       expect(find.textContaining('Fire Horse year'), findsWidgets);
       expect(find.textContaining('2026 outlook'), findsOneWidget);
-      expect(find.textContaining('本命年'), findsWidgets);
+      expect(find.textContaining('无冲合'), findsWidgets);
       expect(find.textContaining('Lucky months'), findsOneWidget);
 
       await tester.tap(find.text('2027'));

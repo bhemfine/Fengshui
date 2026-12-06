@@ -18,23 +18,22 @@ void main() {
       expect(ny('辛未'), '路旁土');
       expect(ny('丙午'), '天河水');
       expect(ny('丁未'), '天河水');
-      expect(ny('壬戌'), '大海水'); // Alex's day pillar (almanac: 大海水)
-      expect(ny('壬午'), '杨柳木'); // Alex's month pillar (almanac: 杨柳木)
-      expect(ny('戊戌'), '平地木'); // Sam's month pillar (almanac: 平地木)
+      expect(ny('壬戌'), '大海水'); // almanac: 大海水
+      expect(ny('壬午'), '杨柳木'); // almanac: 杨柳木
+      expect(ny('戊戌'), '平地木'); // almanac: 平地木
       expect(ny('癸亥'), '大海水');
     });
   });
 
   group('Zodiac year', () {
-    test('Alex 1 Jan 1990: 庚午 Metal Horse, Fire, 路旁土', () {
+    test('Alex 1 Jan 1990: 己巳 Earth Snake, Wood, 大林木', () {
       final z = zodiacForBirth(DateTime(1990, 1, 1, 12));
-      expect(z.pillar.chinese, '庚午');
-      expect(z.name, 'Metal Horse');
-      expect(z.yearElement, FiveElement.metal);
-      expect(z.animalElement, FiveElement.fire);
-      expect(z.naYin.chinese, '路旁土');
-      expect(z.naYin.element, FiveElement.earth);
-      expect(z.explainer, contains('Metal Horse'));
+      expect(z.pillar.chinese, '己巳');
+      expect(z.name, 'Earth Snake');
+      expect(z.yearElement, FiveElement.earth);
+      expect(z.naYin.chinese, '大林木');
+      expect(z.naYin.element, FiveElement.wood);
+      expect(z.explainer, contains('Earth Snake'));
     });
     test('Sam 1 Jan 1992: 辛未 Metal Goat', () {
       final z = zodiacForBirth(DateTime(1992, 1, 1, 12));

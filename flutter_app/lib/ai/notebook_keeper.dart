@@ -40,7 +40,7 @@ Sections: people (household, relatives, friends, and facts about each), homes (a
 
 Rules:
 - Only write down what the USER said or clearly asked. Never record what the assistant said as if it were fact about the user. Never invent anything.
-- One fact per note, under 200 characters, in third person ("Sam is the user's sister and lives in Example.").
+- One fact per note, under 200 characters, in third person ("Sam is the user's sister and lives in Example Town.").
 - If a fact changes something already in the notebook, set "replaces" to that note's number and give the new fact. If a note is now plainly wrong, put its number in "forget".
 - Do not repeat what the notebook already says. If nothing new was said, return {"notes":[],"forget":[],"summary":null}.
 - NEVER write down: passwords, API keys, card or bank numbers, ID numbers, exact birth dates, phone numbers, health conditions, or money amounts. The app keeps birth data elsewhere.

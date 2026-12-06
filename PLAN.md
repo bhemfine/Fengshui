@@ -450,7 +450,7 @@ It then asks which facing method to use: the main door, the balcony or living-ro
   - Kua 5 becomes **2** for males and **8** for females.
 - Example checks:
   - Female born 12 Mar 1992 gives Kua 7.
-  - Example couple: Alex Tan, male, 1 Jan 1990, gives Kua 1 (East). Sam Lee, female, 1 Jan 1992, gives Kua 6 (West). They share no good direction.
+  - Example couple: Alex Tan, male, 1 Jan 1990, gives Kua 2 (West). Sam Lee, female, 1 Jan 1992, gives Kua 6 (West). They share the same four good directions (both West group).
   - Male born 1992 gives 8.
   - Male born 2000 gives 9.
   - Female born 2 Feb 1990 counts as solar year 1989 and gives Kua 4. (A female born after Li Chun 1990 gives Kua 8.)
@@ -1945,7 +1945,7 @@ Local only. Replaces the current `shared_preferences` storage as part of the enc
 
 | Table | Purpose | Key columns |
 | --- | --- | --- |
-| `memories` | Durable facts the assistant may use ("Sam is sensitive to loud colours", "We are viewing three flats in Example") | id, person_id, text, kind (preference / goal / event / constraint), source (user typed / assistant proposed / from app data), pinned, created_at, last_used_at, expires_at |
+| `memories` | Durable facts the assistant may use ("Sam is sensitive to loud colours", "We are viewing three flats nearby") | id, person_id, text, kind (preference / goal / event / constraint), source (user typed / assistant proposed / from app data), pinned, created_at, last_used_at, expires_at |
 | `summaries` | Rolling summary of older turns so the context stays small | chat_id, up_to_message_id, text |
 | `assistant_runs` | Local debug and eval log: intent, tools called, fact pack hash, latency, tokens. No raw personal text when exported | id, chat_id, intent, tools, ms, model_id |
 | `reports` | User flags on an answer (see 24.8) | message_id, reason, created_at |

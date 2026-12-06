@@ -124,7 +124,7 @@ double noteSimilarity(String a, String b) {
   if (x.isEmpty || y.isEmpty) return 0;
   final inter = x.intersection(y).length;
   final jaccard = inter / x.union(y).length;
-  // One sentence that contains all the words of the other ("lives in Example" / "lives in Example with her kids").
+  // One sentence that contains all the words of the other ("lives in Example Town" / "lives in Example Town with her kids").
   final small = x.length < y.length ? x.length : y.length;
   final contained = small >= 3 ? inter / small : 0.0;
   return contained > jaccard ? contained : jaccard;

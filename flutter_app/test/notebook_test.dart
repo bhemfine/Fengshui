@@ -90,7 +90,7 @@ void main() {
 
     test('ordinary life facts are fine', () {
       for (final ok in [
-        'Sam is the user\'s sister and lives in Example',
+        'Sam is the user\'s sister and lives in Example Town',
         'The flat faces south-east, 12th floor',
         'Moving house in March 2027',
         'Wants a calmer 2027',
@@ -136,8 +136,8 @@ void main() {
     });
 
     test('a fuller paraphrase replaces the shorter note', () async {
-      await nb.addOrMerge(const NoteDraft(section: NotebookSection.people, subject: 'Mei', text: 'Mei lives in Example'));
-      final r = await nb.addOrMerge(const NoteDraft(section: NotebookSection.people, subject: 'Mei', text: 'Mei lives in Example with her two kids'));
+      await nb.addOrMerge(const NoteDraft(section: NotebookSection.people, subject: 'Mei', text: 'Mei lives in Example Town'));
+      final r = await nb.addOrMerge(const NoteDraft(section: NotebookSection.people, subject: 'Mei', text: 'Mei lives in Example Town with her two kids'));
       expect(r, MergeResult.updated);
       expect((await store.listNotes()).single.text, contains('two kids'));
     });
@@ -151,12 +151,12 @@ void main() {
     test('"replaces" updates a changed fact in place', () async {
       final id = await store.insertNote(section: NotebookSection.homes, subject: '', text: 'Looking at flats in Bishan', at: _t0);
       final r = await nb.apply(parseExtraction(_notes([
-        {'section': 'homes', 'fact': 'Bought a flat in Example', 'replaces': id},
+        {'section': 'homes', 'fact': 'Bought a flat in Example Town', 'replaces': id},
       ]))!);
       expect(r.updated, 1);
       final all = await store.listNotes();
       expect(all.length, 1);
-      expect(all.single.text, 'Bought a flat in Example');
+      expect(all.single.text, 'Bought a flat in Example Town');
       expect(all.single.id, id);
     });
 
@@ -383,10 +383,10 @@ Hand written summary.
 
     test('notes what the user said and returns what changed', () async {
       client.extractionReply = _notes([
-        {'section': 'people', 'subject': 'Mei', 'fact': 'Mei is the user\'s sister and lives in Example'},
+        {'section': 'people', 'subject': 'Mei', 'fact': 'Mei is the user\'s sister and lives in Example Town'},
         {'section': 'events', 'fact': 'Moving house in March 2027'},
       ]);
-      final c = await keeper.afterTurn(chat, 'My sister Mei in Example helps; we move in March 2027', 'Lovely.');
+      final c = await keeper.afterTurn(chat, 'My sister Mei in Example Town helps; we move in March 2027', 'Lovely.');
       expect(c.failed, isFalse);
       expect(c.added.length, 2);
       expect(c.added.first, startsWith('Mei: '));
@@ -400,12 +400,12 @@ Hand written summary.
     test('the model sees the current notebook with ids, so it can update rather than repeat', () async {
       final id = await store.insertNote(section: NotebookSection.homes, subject: '', text: 'Looking at flats in Bishan', at: _t0);
       client.extractionReply = _notes([
-        {'section': 'homes', 'fact': 'Bought a flat in Example', 'replaces': id},
+        {'section': 'homes', 'fact': 'Bought a flat in Example Town', 'replaces': id},
       ]);
-      final c = await keeper.afterTurn(chat, 'We bought in Example!', 'Congratulations.');
+      final c = await keeper.afterTurn(chat, 'We bought in Example Town!', 'Congratulations.');
       expect(client.lastExtractPrompt, contains('[$id] Looking at flats in Bishan'));
       expect(c.updated, 1);
-      expect((await store.listNotes()).single.text, 'Bought a flat in Example');
+      expect((await store.listNotes()).single.text, 'Bought a flat in Example Town');
     });
 
     test('the note-taking request carries the safety rules', () async {
